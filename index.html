@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dead End Deck</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Controls Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-glyph" aria-hidden="true">❖</span>
+        <div class="brand-text">
+          <h1>Dead End Deck</h1>
+          <span class="brand-sub">23-tile · 100-card D&amp;D dungeon</span>
+        </div>
+      </div>
+
+      <div class="controls-group" role="toolbar" aria-label="Game controls">
+        <div class="segmented" role="group" aria-label="Board size">
+          <button type="button" class="seg-btn" data-size="2">2×2</button>
+          <button type="button" class="seg-btn is-active" data-size="3">3×3</button>
+          <button type="button" class="seg-btn" data-size="4">4×4</button>
+          <button type="button" class="seg-btn" data-size="5">5×5</button>
+        </div>
+
+        <button type="button" id="btn-new-deal" class="btn btn-primary">
+          <span aria-hidden="true">🃏</span> New Deal
+        </button>
+
+        <button type="button" id="btn-reset-marks" class="btn">
+          Reset Marks
+        </button>
+
+        <button type="button" id="btn-check-marks" class="btn" title="Highlight incorrectly marked tiles (ignores unmarked tiles)">
+          Check Markings
+        </button>
+
+        <button type="button" id="btn-reset-pawn" class="btn" title="Shortcut: R">
+          Reset Pawn
+        </button>
+
+        <label class="toggle-chip" title="Re-deals up to 50 times until a solvable path from Entrance to Exit exists">
+          <input type="checkbox" id="chk-guarantee" checked />
+          <span class="toggle-track"><span class="toggle-thumb"></span></span>
+          <span class="toggle-label">Guarantee Solvable</span>
+        </label>
+
+        <label class="toggle-chip toggle-reveal" title="Overlay rays, Pirate/Cyclops corridors, Dragon 3×3 scorches, T-blasts, Paladin crosses, status badges, and shortest path">
+          <input type="checkbox" id="chk-reveal" />
+          <span class="toggle-track"><span class="toggle-thumb"></span></span>
+          <span class="toggle-label">Reveal Effects</span>
+        </label>
+      </div>
+    </header>
+
+    <!-- Main Workspace: Tabletop Arena + Pinned Side Reference -->
+    <main class="workspace">
+      <section class="tabletop" aria-label="Dungeon board area">
+        <!-- Status HUD above board -->
+        <div class="status-bar">
+          <div class="status-left">
+            <div class="deck-pile" id="deck-pile" title="100-card Dungeon Deck">
+              <div class="deck-card deck-c1"></div>
+              <div class="deck-card deck-c2"></div>
+              <div class="deck-card deck-c3"></div>
+              <span class="deck-count" id="deck-count">100</span>
+            </div>
+
+            <div class="status-badges">
+              <span class="badge" id="badge-solvable">Solvable</span>
+              <span class="badge badge-muted" id="badge-moves">Moves: 0</span>
+              <span class="badge badge-muted" id="badge-deaths" hidden>Resets: 0</span>
+              <span class="badge badge-muted" id="badge-rats">🐀 Rats: 0/5</span>
+              <span class="badge" id="badge-check" hidden></span>
+            </div>
+          </div>
+
+          <div class="status-hints" id="status-hints">
+            <span><kbd>WASD</kbd>/<kbd>Arrows</kbd> Move</span>
+            <span><kbd>Click</kbd> Mark <b class="hint-safe">✓</b>/<b class="hint-unsafe">✕</b></span>
+            <span><kbd>R</kbd> Reset</span>
+          </div>
+        </div>
+
+        <!-- Board Stage -->
+        <div class="board-stage">
+          <div class="board-frame" id="board-frame">
+            <div class="board-grid" id="board-grid" role="grid" aria-label="Dead End Deck dungeon grid"></div>
+            <svg class="board-overlay" id="board-overlay" aria-hidden="true"></svg>
+            <div class="pawn-layer" id="pawn-layer" aria-hidden="true">
+              <div class="player-pawn" id="player-pawn">
+                <svg viewBox="0 0 36 36" class="pawn-svg">
+                  <defs>
+                    <radialGradient id="pawnGlow" cx="50%" cy="40%" r="60%">
+                      <stop offset="0%" stop-color="#fff4c4" />
+                      <stop offset="55%" stop-color="#f5b942" />
+                      <stop offset="100%" stop-color="#a86413" />
+                    </radialGradient>
+                  </defs>
+                  <circle cx="18" cy="18" r="13" fill="url(#pawnGlow)" stroke="#fff7d6" stroke-width="2" />
+                  <path d="M18 9 L24 18 L18 27 L12 18 Z" fill="#fff7d6" fill-opacity="0.6" />
+                  <circle cx="18" cy="18" r="4" fill="#3a2104" />
+                </svg>
+              </div>
+            </div>
+            <div class="lethal-flash" id="lethal-flash" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <!-- Tile Inspector Footer (visible when Reveal Effects is ON) -->
+        <div class="inspector-bar" id="inspector-bar" hidden>
+          <span class="inspector-empty">Hover any tile to inspect its resolved state and effect trace.</span>
+        </div>
+      </section>
+
+      <!-- Pinned Side Reference Card -->
+      <aside class="reference-panel" aria-label="Tile, item, and creature reference">
+        <div class="ref-header">
+          <div>
+            <h2>Resolve Order</h2>
+            <p class="ref-sub">Resolve top-to-bottom · One rule at a time</p>
+          </div>
+          <span class="ref-count" id="ref-total">23</span>
+        </div>
+
+        <div class="ref-search-row">
+          <input
+            type="search"
+            id="ref-search"
+            class="ref-search"
+            placeholder="Search tile or rule…"
+            autocomplete="off"
+            aria-label="Search field guide"
+          />
+        </div>
+
+        <div class="ref-filters" id="ref-filters" role="group" aria-label="Filter by category">
+          <button type="button" class="filter-pill is-active" data-filter="ALL">All</button>
+          <button type="button" class="filter-pill" data-filter="TERRAIN">Terrain</button>
+          <button type="button" class="filter-pill" data-filter="ITEM">Relics</button>
+          <button type="button" class="filter-pill" data-filter="CREATURE">Monsters</button>
+        </div>
+
+        <div class="ref-list" id="ref-list"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Victory Modal -->
+  <div class="modal-backdrop" id="victory-modal" hidden role="dialog" aria-modal="true" aria-labelledby="victory-title">
+    <div class="modal-card">
+      <div class="modal-crest" aria-hidden="true">👑</div>
+      <h2 id="victory-title">Dungeon Cleared!</h2>
+      <p class="modal-sub">You reached the Exit alive.</p>
+      <div class="modal-stats">
+        <div class="stat-box">
+          <span class="stat-label">Moves</span>
+          <span class="stat-value" id="win-moves">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Board</span>
+          <span class="stat-value" id="win-board">3×3</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Deal #</span>
+          <span class="stat-value" id="win-deal">1</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Resets</span>
+          <span class="stat-value" id="win-deaths">0</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="btn-win-close" class="btn">Inspect Board</button>
+        <button type="button" id="btn-win-new-deal" class="btn btn-primary">New Deal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Classic scripts so offline file:// works without CORS -->
+  <script src="deck-data.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
