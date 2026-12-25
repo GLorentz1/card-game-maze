@@ -14,7 +14,7 @@
         <span class="brand-glyph" aria-hidden="true">❖</span>
         <div class="brand-text">
           <h1>Dead End Deck</h1>
-          <span class="brand-sub">23-tile · 100-card D&amp;D dungeon</span>
+          <span class="brand-sub">30-tile · 100-card D&amp;D dungeon</span>
         </div>
       </div>
 
@@ -48,7 +48,7 @@
           <span class="toggle-label">Guarantee Solvable</span>
         </label>
 
-        <label class="toggle-chip toggle-reveal" title="Overlay rays, Pirate/Cyclops corridors, Dragon 3×3 scorches, T-blasts, Paladin crosses, status badges, and shortest path">
+        <label class="toggle-chip toggle-reveal" title="Overlay rays, Rogue ambushes, Spore spreads, Mirror/Knight/Bard/Druid/Paladin auras, Pirate/Cyclops corridors, Dragon 3×3 scorches, T-blasts, status badges, and shortest path">
           <input type="checkbox" id="chk-reveal" />
           <span class="toggle-track"><span class="toggle-thumb"></span></span>
           <span class="toggle-label">Reveal Effects</span>
@@ -74,6 +74,7 @@
               <span class="badge badge-muted" id="badge-moves">Moves: 0</span>
               <span class="badge badge-muted" id="badge-deaths" hidden>Resets: 0</span>
               <span class="badge badge-muted" id="badge-rats">🐀 Rats: 0/5</span>
+              <span class="badge badge-muted" id="badge-witches">🧙 Coven: 2+/line</span>
               <span class="badge" id="badge-check" hidden></span>
             </div>
           </div>
@@ -123,7 +124,7 @@
             <h2>Resolve Order</h2>
             <p class="ref-sub">Resolve top-to-bottom · One rule at a time</p>
           </div>
-          <span class="ref-count" id="ref-total">23</span>
+          <span class="ref-count" id="ref-total">30</span>
         </div>
 
         <div class="ref-search-row">
@@ -141,6 +142,7 @@
           <button type="button" class="filter-pill is-active" data-filter="ALL">All</button>
           <button type="button" class="filter-pill" data-filter="TERRAIN">Terrain</button>
           <button type="button" class="filter-pill" data-filter="ITEM">Relics</button>
+          <button type="button" class="filter-pill" data-filter="HERO">Heroes</button>
           <button type="button" class="filter-pill" data-filter="CREATURE">Monsters</button>
         </div>
 

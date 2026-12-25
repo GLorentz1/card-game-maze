@@ -243,8 +243,8 @@ body {
 .tabletop {
   display: flex;
   flex-direction: column;
-  padding: 14px 20px 18px;
-  gap: 12px;
+  padding: 10px 16px 12px;
+  gap: 8px;
   min-width: 0;
   overflow: auto;
 }
@@ -420,7 +420,7 @@ body {
   flex: 1;
   display: grid;
   place-items: center;
-  padding: 8px 4px;
+  padding: 4px 2px;
   min-height: 280px;
 }
 
@@ -592,7 +592,7 @@ body {
 }
 
 .tile-icon {
-  font-size: calc(var(--tile-size) * 0.52);
+  font-size: calc(var(--tile-size) * 0.56);
   line-height: 1;
   pointer-events: none;
   filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55));
@@ -610,12 +610,12 @@ body {
   position: absolute;
   top: 2px;
   right: 2px;
-  width: 16px;
-  height: 16px;
+  width: clamp(14px, calc(var(--tile-size) * 0.28), 22px);
+  height: clamp(14px, calc(var(--tile-size) * 0.28), 22px);
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 10px;
+  font-size: clamp(9px, calc(var(--tile-size) * 0.17), 13px);
   font-weight: 900;
   line-height: 1;
   pointer-events: none;
@@ -647,7 +647,7 @@ body {
   border-color: rgba(46, 209, 150, 0.48);
 }
 
-.board-frame.is-reveal .tile.state-unsafe:not(.is-wall):not(.is-lava) {
+.board-frame.is-reveal .tile.state-unsafe:not(.is-wall) {
   background: linear-gradient(180deg, rgba(122, 28, 40, 0.66), rgba(86, 18, 28, 0.72));
   border-color: rgba(239, 83, 99, 0.58);
 }
@@ -665,9 +665,9 @@ body {
 }
 
 .micro-badge {
-  font-size: 9px;
+  font-size: clamp(8px, calc(var(--tile-size) * 0.16), 12px);
   line-height: 1;
-  padding: 1px 2px;
+  padding: 1px 3px;
   border-radius: 3px;
   background: rgba(10, 13, 18, 0.88);
   color: #f0f4fa;
@@ -676,7 +676,8 @@ body {
 }
 
 .micro-badge.b-lit { color: #fde68a; background: rgba(78, 48, 12, 0.92); }
-.micro-badge.b-bridge { color: #fed7aa; background: rgba(92, 54, 18, 0.92); }
+.micro-badge.b-rogue { color: #fed7aa; background: rgba(124, 45, 18, 0.94); }
+.micro-badge.b-spores { color: #d9f99d; background: rgba(54, 83, 20, 0.94); }
 .micro-badge.b-dragon { color: #fecaca; background: rgba(120, 22, 18, 0.94); }
 .micro-badge.b-pirate { color: #fca5a5; background: rgba(102, 24, 30, 0.94); }
 .micro-badge.b-cyclops { color: #bae6fd; background: rgba(16, 66, 92, 0.94); }
@@ -686,6 +687,10 @@ body {
 .micro-badge.b-paladin { color: #fef08a; background: rgba(84, 64, 14, 0.94); }
 .micro-badge.b-cleric { color: #a7f3d0; background: rgba(16, 74, 56, 0.92); }
 .micro-badge.b-mimic { color: #c4b5fd; background: rgba(52, 28, 86, 0.94); }
+.micro-badge.b-ghost { color: #e2e8f0; background: rgba(51, 65, 85, 0.94); }
+.micro-badge.b-knight { color: #bfdbfe; background: rgba(30, 58, 138, 0.94); }
+.micro-badge.b-bard { color: #f5d0fe; background: rgba(112, 26, 117, 0.94); }
+.micro-badge.b-druid { color: #bbf7d0; background: rgba(20, 83, 45, 0.94); }
 
 /* SVG Overlay */
 .board-overlay {

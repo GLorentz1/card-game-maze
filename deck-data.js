@@ -10,15 +10,16 @@
   return {
   "meta": {
     "title": "Dead End Deck",
-    "version": "6.0.0",
+    "version": "7.2.0",
     "design": "classic-dnd-pen-and-paper",
     "archetypeCount": 10,
     "cardSize": 3,
     "cardCount": 100,
     "terrainCount": 4,
-    "itemCount": 3,
-    "creatureCount": 16,
-    "totalLegendEntries": 23
+    "itemCount": 2,
+    "heroCount": 5,
+    "creatureCount": 19,
+    "totalLegendEntries": 30
   },
   "legend": {
     "RUBBLE": {
@@ -41,18 +42,7 @@
       "resolveOrder": 2,
       "defaultSafe": false,
       "blocksLoS": true,
-      "rule": "IMPASSABLE. Blocks movement, rays, sightlines, crosses, and T-blasts."
-    },
-    "LAVA": {
-      "id": "LAVA",
-      "name": "Lava",
-      "icon": "🌋",
-      "category": "TERRAIN",
-      "stepGroup": 1,
-      "resolveOrder": 3,
-      "defaultSafe": false,
-      "blocksLoS": false,
-      "rule": "DEADLY."
+      "rule": "IMPASSABLE. Blocks movement, rays, sightlines, crosses, ambushes, and T-blasts."
     },
     "SHADOW": {
       "id": "SHADOW",
@@ -60,7 +50,7 @@
       "icon": "🌑",
       "category": "TERRAIN",
       "stepGroup": 1,
-      "resolveOrder": 4,
+      "resolveOrder": 3,
       "defaultSafe": false,
       "blocksLoS": false,
       "rule": "DEADLY."
@@ -71,7 +61,7 @@
       "icon": "👺",
       "category": "CREATURE",
       "stepGroup": 1,
-      "resolveOrder": 5,
+      "resolveOrder": 4,
       "defaultSafe": false,
       "blocksLoS": false,
       "rule": "DEADLY."
@@ -82,21 +72,21 @@
       "icon": "🧛",
       "category": "CREATURE",
       "stepGroup": 1,
-      "resolveOrder": 6,
+      "resolveOrder": 5,
       "defaultSafe": false,
       "blocksLoS": false,
       "rule": "DEADLY."
     },
-    "MIMIC": {
-      "id": "MIMIC",
-      "name": "Mimic",
-      "icon": "📦",
+    "GHOST": {
+      "id": "GHOST",
+      "name": "Ghost",
+      "icon": "👻",
       "category": "CREATURE",
       "stepGroup": 1,
-      "resolveOrder": 7,
-      "defaultSafe": true,
+      "resolveOrder": 6,
+      "defaultSafe": false,
       "blocksLoS": false,
-      "rule": "Copies the tile directly to its left (or right if on the left edge) and acts as that tile for all steps below."
+      "rule": "DEADLY."
     },
     "RAT": {
       "id": "RAT",
@@ -104,10 +94,10 @@
       "icon": "🐀",
       "category": "CREATURE",
       "stepGroup": 2,
-      "resolveOrder": 8,
+      "resolveOrder": 7,
       "defaultSafe": true,
       "blocksLoS": false,
-      "rule": "SAFE. If 5+ Rats are on the whole board, all Rats turn DEADLY."
+      "rule": "SAFE. If enough Rats swarm the board (2+ on 2×2, 3+ on 3×3, 5+ on 4×4, 7+ on 5×5), all Rats turn DEADLY."
     },
     "WOLF": {
       "id": "WOLF",
@@ -115,7 +105,7 @@
       "icon": "🐺",
       "category": "CREATURE",
       "stepGroup": 2,
-      "resolveOrder": 9,
+      "resolveOrder": 8,
       "defaultSafe": true,
       "blocksLoS": false,
       "rule": "SAFE. If touching another Dire Wolf (up/down/left/right), both turn DEADLY."
@@ -126,7 +116,7 @@
       "icon": "👹",
       "category": "CREATURE",
       "stepGroup": 2,
-      "resolveOrder": 10,
+      "resolveOrder": 9,
       "defaultSafe": false,
       "blocksLoS": false,
       "rule": "DEADLY. Turns SAFE if touching a Dwarf (up/down/left/right)."
@@ -137,7 +127,7 @@
       "icon": "🪓",
       "category": "CREATURE",
       "stepGroup": 2,
-      "resolveOrder": 11,
+      "resolveOrder": 10,
       "defaultSafe": false,
       "blocksLoS": false,
       "rule": "DEADLY. Turns SAFE if touching an Orc (up/down/left/right)."
@@ -148,10 +138,10 @@
       "icon": "🐂",
       "category": "CREATURE",
       "stepGroup": 2,
-      "resolveOrder": 12,
+      "resolveOrder": 11,
       "defaultSafe": true,
       "blocksLoS": false,
-      "rule": "SAFE. Turns DEADLY if touching 2+ Walls (up/down/left/right)."
+      "rule": "SAFE. Turns DEADLY if 2+ of its 8 surrounding tiles (3×3) are Walls."
     },
     "WITCH": {
       "id": "WITCH",
@@ -159,10 +149,43 @@
       "icon": "🧙",
       "category": "CREATURE",
       "stepGroup": 2,
+      "resolveOrder": 12,
+      "defaultSafe": true,
+      "blocksLoS": false,
+      "rule": "SAFE. If enough Witches share the same row or column (2+ on 2×2/3×3, 3+ on 4×4/5×5), all of them turn DEADLY."
+    },
+    "SKELETON": {
+      "id": "SKELETON",
+      "name": "Skeleton",
+      "icon": "💀",
+      "category": "CREATURE",
+      "stepGroup": 2,
       "resolveOrder": 13,
       "defaultSafe": true,
       "blocksLoS": false,
-      "rule": "SAFE. If 3+ Witches share the same row or column, all of them turn DEADLY."
+      "rule": "SAFE. Turns DEADLY if touching a Shadow or Vampire (up/down/left/right)."
+    },
+    "SLIME": {
+      "id": "SLIME",
+      "name": "Slime",
+      "icon": "🟢",
+      "category": "CREATURE",
+      "stepGroup": 2,
+      "resolveOrder": 14,
+      "defaultSafe": false,
+      "blocksLoS": false,
+      "rule": "DEADLY. Turns SAFE if a Torch or Dragon is in any of its 8 surrounding tiles (3×3; immune to Dragon scorch)."
+    },
+    "GARGOYLE": {
+      "id": "GARGOYLE",
+      "name": "Gargoyle",
+      "icon": "🗿",
+      "category": "CREATURE",
+      "stepGroup": 2,
+      "resolveOrder": 15,
+      "defaultSafe": true,
+      "blocksLoS": false,
+      "rule": "SAFE. Turns DEADLY if on the outer edge of the board (top/bottom row or left/right column)."
     },
     "TORCH": {
       "id": "TORCH",
@@ -170,21 +193,10 @@
       "icon": "🔥",
       "category": "ITEM",
       "stepGroup": 3,
-      "resolveOrder": 14,
+      "resolveOrder": 16,
       "defaultSafe": true,
       "blocksLoS": false,
       "rule": "ALWAYS SAFE. Turns Shadows and Vampires in the same row or column SAFE. Torch light is interrupted by Wall."
-    },
-    "BRIDGE": {
-      "id": "BRIDGE",
-      "name": "Bridge",
-      "icon": "🌉",
-      "category": "ITEM",
-      "stepGroup": 3,
-      "resolveOrder": 15,
-      "defaultSafe": true,
-      "blocksLoS": false,
-      "rule": "ALWAYS SAFE. Turns Lava in the same row or column SAFE. Interrupted by Wall."
     },
     "MEDUSA": {
       "id": "MEDUSA",
@@ -192,7 +204,7 @@
       "icon": "🐍",
       "category": "CREATURE",
       "stepGroup": 3,
-      "resolveOrder": 16,
+      "resolveOrder": 17,
       "defaultSafe": false,
       "blocksLoS": false,
       "rule": "DEADLY. Looks in the direction shown; turns every tile in that line DEADLY (stopped by Wall; ignores Always-SAFE tiles)."
@@ -203,10 +215,21 @@
       "icon": "🪞",
       "category": "ITEM",
       "stepGroup": 3,
-      "resolveOrder": 17,
+      "resolveOrder": 18,
       "defaultSafe": true,
       "blocksLoS": false,
-      "rule": "ALWAYS SAFE. Reflects any Medusa looking into it from any direction (no Wall between), turning that Medusa and her line SAFE."
+      "rule": "ALWAYS SAFE. Reflects any Medusa looking into it (turning her and her line SAFE) and turns Ghosts in the same row or column SAFE (stopped by Wall)."
+    },
+    "ROGUE": {
+      "id": "ROGUE",
+      "name": "Rogue",
+      "icon": "🗡️",
+      "category": "CREATURE",
+      "stepGroup": 3,
+      "resolveOrder": 19,
+      "defaultSafe": false,
+      "blocksLoS": false,
+      "rule": "DEADLY. Ambush strikes up to 2 tiles along all 4 diagonals (NE, NW, SE, SW; stopped by Wall), turning those tiles DEADLY (ignores Always-SAFE tiles)."
     },
     "MIND_FLAYER": {
       "id": "MIND_FLAYER",
@@ -214,10 +237,21 @@
       "icon": "🦑",
       "category": "CREATURE",
       "stepGroup": 3,
-      "resolveOrder": 18,
+      "resolveOrder": 20,
       "defaultSafe": false,
       "blocksLoS": false,
       "rule": "DEADLY. Turns a T-shape below it DEADLY: 1 tile down, plus 3 across one row below that (blocked if directly below is Wall; ignores Always-SAFE tiles)."
+    },
+    "SPORES": {
+      "id": "SPORES",
+      "name": "Spores",
+      "icon": "🍄",
+      "category": "TERRAIN",
+      "stepGroup": 4,
+      "resolveOrder": 21,
+      "defaultSafe": false,
+      "blocksLoS": false,
+      "rule": "DEADLY. Spreads orthogonally (up/down/left/right) through any connected Rubble tiles, turning all connected Rubble DEADLY."
     },
     "DRAGON": {
       "id": "DRAGON",
@@ -225,10 +259,10 @@
       "icon": "🐉",
       "category": "CREATURE",
       "stepGroup": 4,
-      "resolveOrder": 19,
+      "resolveOrder": 22,
       "defaultSafe": false,
       "blocksLoS": false,
-      "rule": "DEADLY. Turns all 8 surrounding tiles (3×3 area) DEADLY (ignores Wall, Lava & Always-SAFE tiles)."
+      "rule": "DEADLY. Turns all 8 surrounding tiles (3×3 area) DEADLY (ignores Wall & Always-SAFE tiles)."
     },
     "PIRATE_SHIP": {
       "id": "PIRATE_SHIP",
@@ -236,7 +270,7 @@
       "icon": "⛵",
       "category": "CREATURE",
       "stepGroup": 4,
-      "resolveOrder": 20,
+      "resolveOrder": 23,
       "defaultSafe": true,
       "blocksLoS": false,
       "rule": "SAFE. If 2+ Pirate Ships see each other in a row or column (stopped by Wall), those Ships and every tile between them turn DEADLY. Outer pair beats Cyclops."
@@ -247,32 +281,76 @@
       "icon": "👁️",
       "category": "CREATURE",
       "stepGroup": 4,
-      "resolveOrder": 21,
+      "resolveOrder": 24,
       "defaultSafe": false,
       "blocksLoS": false,
       "rule": "DEADLY. If 2+ Cyclopes see each other in a row or column (stopped by Wall), every monster strictly between them turns SAFE (Cyclops tiles stay DEADLY). Outer pair beats Pirate Ship."
+    },
+    "KNIGHT": {
+      "id": "KNIGHT",
+      "name": "Knight",
+      "icon": "⚔️",
+      "category": "HERO",
+      "stepGroup": 5,
+      "resolveOrder": 25,
+      "defaultSafe": true,
+      "blocksLoS": false,
+      "rule": "ALWAYS SAFE. Charges down its row and column (stopped by Wall), slaying Goblins, Rats, Skeletons, and Slimes and turning them SAFE."
     },
     "PALADIN": {
       "id": "PALADIN",
       "name": "Paladin",
       "icon": "🛡️",
-      "category": "CREATURE",
+      "category": "HERO",
       "stepGroup": 5,
-      "resolveOrder": 22,
+      "resolveOrder": 26,
       "defaultSafe": true,
       "blocksLoS": false,
-      "rule": "ALWAYS SAFE. Turns deadly monsters and cursed tiles SAFE up to 2 tiles up, down, left, and right (stopped by Wall; ignores Lava & dark Shadow)."
+      "rule": "ALWAYS SAFE. Turns deadly monsters and cursed/infected tiles SAFE up to 2 tiles up, down, left, and right (stopped by Wall; ignores dark Shadow & Spores)."
+    },
+    "BARD": {
+      "id": "BARD",
+      "name": "Bard",
+      "icon": "🎵",
+      "category": "HERO",
+      "stepGroup": 5,
+      "resolveOrder": 27,
+      "defaultSafe": true,
+      "blocksLoS": false,
+      "rule": "ALWAYS SAFE. Plays a soothing ballad up to 2 tiles diagonally (NE, NW, SE, SW; stopped by Wall), turning deadly monsters and cursed/infected tiles SAFE (ignores dark Shadow & Spores)."
+    },
+    "DRUID": {
+      "id": "DRUID",
+      "name": "Druid",
+      "icon": "🌿",
+      "category": "HERO",
+      "stepGroup": 5,
+      "resolveOrder": 28,
+      "defaultSafe": true,
+      "blocksLoS": false,
+      "rule": "ALWAYS SAFE. Purifies all 4 orthogonal neighbors (up/down/left/right), turning monsters, cursed/infected tiles, Shadow, and Spores SAFE (ignores Wall)."
     },
     "CLERIC": {
       "id": "CLERIC",
       "name": "Cleric",
       "icon": "🔮",
-      "category": "CREATURE",
+      "category": "HERO",
       "stepGroup": 5,
-      "resolveOrder": 23,
+      "resolveOrder": 29,
       "defaultSafe": true,
       "blocksLoS": false,
-      "rule": "ALWAYS SAFE. If 3+ of their 8 surrounding tiles (3×3) are deadly monsters, turns all 8 surrounding tiles SAFE (ignores Wall & Lava)."
+      "rule": "ALWAYS SAFE. If 3+ of their 8 surrounding tiles (3×3) are deadly monsters, turns all 8 surrounding tiles SAFE (ignores Wall)."
+    },
+    "MIMIC": {
+      "id": "MIMIC",
+      "name": "Mimic",
+      "icon": "📦",
+      "category": "CREATURE",
+      "stepGroup": 6,
+      "resolveOrder": 30,
+      "defaultSafe": true,
+      "blocksLoS": false,
+      "rule": "Resolves last. Copies the final SAFE or DEADLY state of the tile directly to its left (or right if on the left edge). Walls count as DEADLY."
     }
   },
   "cards": [
@@ -283,13 +361,13 @@
       "tiles": [
         [
           "PIRATE_SHIP",
-          "RUBBLE",
+          "SKELETON",
           "WITCH"
         ],
         [
-          "MINOTAUR",
-          "GOBLIN",
-          "WOLF"
+          "GARGOYLE",
+          "BARD",
+          "KNIGHT"
         ],
         [
           "ORC",
@@ -309,8 +387,8 @@
           "CYCLOPS"
         ],
         [
-          "RUBBLE",
-          "MINOTAUR",
+          "DRUID",
+          "GARGOYLE",
           "WOLF"
         ],
         [
@@ -328,12 +406,12 @@
         [
           "CYCLOPS",
           "PIRATE_SHIP",
-          "WOLF"
+          "RUBBLE"
         ],
         [
           "CYCLOPS",
           "WALL",
-          "RUBBLE"
+          "SKELETON"
         ],
         [
           "ORC",
@@ -353,13 +431,13 @@
           "TORCH"
         ],
         [
-          "MINOTAUR",
+          "GARGOYLE",
           "PIRATE_SHIP",
           "WITCH"
         ],
         [
-          "WOLF",
-          "GOBLIN",
+          "BARD",
+          "SLIME",
           "CYCLOPS"
         ]
       ]
@@ -394,11 +472,11 @@
         [
           "CYCLOPS",
           "WITCH",
-          "MINOTAUR"
+          "GARGOYLE"
         ],
         [
           "DWARF",
-          "RUBBLE",
+          "BARD",
           "PIRATE_SHIP"
         ],
         [
@@ -415,7 +493,7 @@
       "tiles": [
         [
           "PIRATE_SHIP",
-          "MINOTAUR",
+          "SKELETON",
           "CYCLOPS"
         ],
         [
@@ -424,7 +502,7 @@
           "PIRATE_SHIP"
         ],
         [
-          "GOBLIN",
+          "SLIME",
           "CYCLOPS",
           "VAMPIRE"
         ]
@@ -464,7 +542,7 @@
         ],
         [
           "CLERIC",
-          "GOBLIN",
+          "KNIGHT",
           "WALL"
         ],
         [
@@ -481,7 +559,7 @@
       "tiles": [
         [
           "PIRATE_SHIP",
-          "MINOTAUR",
+          "BARD",
           "PALADIN"
         ],
         [
@@ -504,12 +582,12 @@
         [
           "SHADOW",
           "TORCH",
-          "SHADOW"
+          "GHOST"
         ],
         [
           "VAMPIRE",
           "MINOTAUR",
-          "WOLF"
+          "GHOST"
         ],
         [
           "WALL",
@@ -530,13 +608,13 @@
         ],
         [
           "MINOTAUR",
-          "GOBLIN",
+          "SLIME",
           "WOLF"
         ],
         [
+          "DWARF",
           "WALL",
-          "LAVA",
-          "DWARF"
+          "ROGUE"
         ]
       ]
     },
@@ -546,14 +624,14 @@
       "archetype": "Torch & Shadow Catacombs",
       "tiles": [
         [
-          "GOBLIN",
+          "RUBBLE",
           "VAMPIRE",
           "SHADOW"
         ],
         [
-          "MIND_FLAYER",
+          "MINOTAUR",
           "TORCH",
-          "SHADOW"
+          "SLIME"
         ],
         [
           "ORC",
@@ -574,11 +652,11 @@
         ],
         [
           "SHADOW",
-          "WALL",
+          "RUBBLE",
           "MINOTAUR"
         ],
         [
-          "GOBLIN",
+          "GHOST",
           "CYCLOPS",
           "RAT"
         ]
@@ -590,19 +668,19 @@
       "archetype": "Torch & Shadow Catacombs",
       "tiles": [
         [
-          "BRIDGE",
+          "RUBBLE",
           "VAMPIRE",
           "TORCH"
         ],
         [
           "WITCH",
           "SHADOW",
-          "WOLF"
+          "MINOTAUR"
         ],
         [
           "DWARF",
-          "RUBBLE",
-          "GOBLIN"
+          "KNIGHT",
+          "GHOST"
         ]
       ]
     },
@@ -619,12 +697,12 @@
         [
           "SHADOW",
           "MIRROR",
-          "RUBBLE"
+          "GHOST"
         ],
         [
           "GOBLIN",
           "WOLF",
-          "LAVA"
+          "ROGUE"
         ]
       ]
     },
@@ -635,13 +713,13 @@
       "tiles": [
         [
           "SHADOW",
-          "MINOTAUR",
+          "SKELETON",
           "WITCH"
         ],
         [
           "VAMPIRE",
           "TORCH",
-          "SHADOW"
+          "GHOST"
         ],
         [
           "WOLF",
@@ -656,7 +734,7 @@
       "archetype": "Torch & Shadow Catacombs",
       "tiles": [
         [
-          "LAVA",
+          "SPORES",
           "TORCH",
           "VAMPIRE"
         ],
@@ -680,17 +758,17 @@
         [
           "SHADOW",
           "CLERIC",
-          "TORCH"
-        ],
-        [
-          "VAMPIRE",
-          "MIMIC",
           "DRAGON"
         ],
         [
-          "GOBLIN",
+          "TORCH",
+          "MIMIC",
+          "VAMPIRE"
+        ],
+        [
+          "GHOST",
           "RAT",
-          "ORC"
+          "RUBBLE"
         ]
       ]
     },
@@ -710,8 +788,8 @@
           "CLERIC"
         ],
         [
-          "WOLF",
-          "GOBLIN",
+          "SKELETON",
+          "GHOST",
           "PIRATE_SHIP"
         ]
       ]
@@ -723,18 +801,18 @@
       "tiles": [
         [
           "MEDUSA:S",
-          "RUBBLE",
+          "GHOST",
           "MIRROR"
         ],
         [
           "MINOTAUR",
-          "WOLF",
+          "SKELETON",
           "WITCH"
         ],
         [
           "ORC",
           "WALL",
-          "GOBLIN"
+          "KNIGHT"
         ]
       ]
     },
@@ -751,10 +829,10 @@
         [
           "PALADIN",
           "MINOTAUR",
-          "WOLF"
+          "GHOST"
         ],
         [
-          "GOBLIN",
+          "KNIGHT",
           "DWARF",
           "RAT"
         ]
@@ -767,8 +845,8 @@
       "tiles": [
         [
           "WITCH",
-          "MINOTAUR",
-          "WOLF"
+          "KNIGHT",
+          "BARD"
         ],
         [
           "MEDUSA:W",
@@ -777,8 +855,8 @@
         ],
         [
           "RAT",
-          "GOBLIN",
-          "LAVA"
+          "GHOST",
+          "ROGUE"
         ]
       ]
     },
@@ -794,12 +872,12 @@
         ],
         [
           "MEDUSA:E",
-          "GOBLIN",
+          "DRUID",
           "VAMPIRE"
         ],
         [
           "MIND_FLAYER",
-          "LAVA",
+          "GHOST",
           "SHADOW"
         ]
       ]
@@ -811,8 +889,8 @@
       "tiles": [
         [
           "MIRROR",
-          "WOLF",
-          "MINOTAUR"
+          "GHOST",
+          "SKELETON"
         ],
         [
           "RUBBLE",
@@ -820,7 +898,7 @@
           "MIRROR"
         ],
         [
-          "GOBLIN",
+          "SKELETON",
           "ORC",
           "WALL"
         ]
@@ -855,17 +933,17 @@
       "tiles": [
         [
           "MIRROR",
-          "WITCH",
+          "GHOST",
           "MIRROR"
         ],
         [
           "MIMIC",
-          "WOLF",
+          "SKELETON",
           "PIRATE_SHIP"
         ],
         [
           "MEDUSA:W",
-          "RUBBLE",
+          "DRUID",
           "DWARF"
         ]
       ]
@@ -883,10 +961,10 @@
         [
           "WALL",
           "CLERIC",
-          "BRIDGE"
+          "DRUID"
         ],
         [
-          "GOBLIN",
+          "GHOST",
           "TORCH",
           "SHADOW"
         ]
@@ -898,18 +976,18 @@
       "archetype": "Medusa Galleries",
       "tiles": [
         [
-          "MINOTAUR",
+          "RUBBLE",
           "PALADIN",
           "WALL"
         ],
         [
           "MEDUSA:S",
-          "RUBBLE",
-          "LAVA"
+          "GHOST",
+          "SPORES"
         ],
         [
           "DWARF",
-          "VAMPIRE",
+          "MIRROR",
           "MIRROR"
         ]
       ]
@@ -927,10 +1005,10 @@
         [
           "MINOTAUR",
           "MEDUSA:N",
-          "WALL"
+          "GHOST"
         ],
         [
-          "WOLF",
+          "WALL",
           "PIRATE_SHIP",
           "RAT"
         ]
@@ -948,13 +1026,13 @@
         ],
         [
           "RAT",
-          "CYCLOPS",
-          "WITCH"
+          "GARGOYLE",
+          "SKELETON"
         ],
         [
           "CLERIC",
-          "WALL",
-          "SHADOW"
+          "RUBBLE",
+          "GHOST"
         ]
       ]
     },
@@ -969,9 +1047,9 @@
           "WOLF"
         ],
         [
-          "GOBLIN",
+          "KNIGHT",
           "RUBBLE",
-          "WALL"
+          "RUBBLE"
         ],
         [
           "TORCH",
@@ -993,12 +1071,12 @@
         [
           "CLERIC",
           "MIMIC",
-          "RAT"
+          "SKELETON"
         ],
         [
           "VAMPIRE",
-          "WALL",
-          "SHADOW"
+          "SHADOW",
+          "WALL"
         ]
       ]
     },
@@ -1015,12 +1093,12 @@
         [
           "WALL",
           "MINOTAUR",
-          "WOLF"
+          "SKELETON"
         ],
         [
-          "GOBLIN",
+          "RUBBLE",
           "RAT",
-          "LAVA"
+          "SPORES"
         ]
       ]
     },
@@ -1031,8 +1109,8 @@
       "tiles": [
         [
           "RAT",
-          "BRIDGE",
-          "MINOTAUR"
+          "RUBBLE",
+          "SLIME"
         ],
         [
           "WITCH",
@@ -1042,7 +1120,7 @@
         [
           "DRAGON",
           "WALL",
-          "SHADOW"
+          "GHOST"
         ]
       ]
     },
@@ -1080,12 +1158,12 @@
         ],
         [
           "MINOTAUR",
-          "WOLF",
+          "TORCH",
           "RAT"
         ],
         [
-          "LAVA",
-          "VAMPIRE",
+          "SPORES",
+          "SLIME",
           "ORC"
         ]
       ]
@@ -1096,19 +1174,19 @@
       "archetype": "Witch Covens & Rat Warrens",
       "tiles": [
         [
-          "MEDUSA:E",
-          "WALL",
-          "BRIDGE"
-        ],
-        [
           "PIRATE_SHIP",
           "RUBBLE",
+          "RAT"
+        ],
+        [
+          "MEDUSA:E",
+          "WALL",
           "WITCH"
         ],
         [
-          "DWARF",
+          "ROGUE",
           "SHADOW",
-          "RAT"
+          "RUBBLE"
         ]
       ]
     },
@@ -1119,7 +1197,7 @@
       "tiles": [
         [
           "SHADOW",
-          "GOBLIN",
+          "DRUID",
           "WITCH"
         ],
         [
@@ -1168,7 +1246,7 @@
         ],
         [
           "MIND_FLAYER",
-          "MINOTAUR",
+          "RUBBLE",
           "WITCH"
         ],
         [
@@ -1189,14 +1267,14 @@
           "WITCH"
         ],
         [
-          "WOLF",
-          "RUBBLE",
-          "MINOTAUR"
+          "BARD",
+          "GARGOYLE",
+          "DRUID"
         ],
         [
           "CLERIC",
           "VAMPIRE",
-          "GOBLIN"
+          "RUBBLE"
         ]
       ]
     },
@@ -1212,13 +1290,13 @@
         ],
         [
           "MINOTAUR",
-          "WOLF",
+          "SKELETON",
           "MIND_FLAYER"
         ],
         [
           "ORC",
           "VAMPIRE",
-          "LAVA"
+          "ROGUE"
         ]
       ]
     },
@@ -1229,7 +1307,7 @@
       "tiles": [
         [
           "CYCLOPS",
-          "RUBBLE",
+          "DRUID",
           "WOLF"
         ],
         [
@@ -1251,13 +1329,13 @@
       "tiles": [
         [
           "WALL",
-          "VAMPIRE",
+          "RUBBLE",
           "SHADOW"
         ],
         [
           "MIND_FLAYER",
           "MEDUSA:N",
-          "WOLF"
+          "BARD"
         ],
         [
           "RUBBLE",
@@ -1274,12 +1352,12 @@
         [
           "MIND_FLAYER",
           "WITCH",
-          "MINOTAUR"
+          "KNIGHT"
         ],
         [
-          "RUBBLE",
+          "KNIGHT",
           "GOBLIN",
-          "WOLF"
+          "SKELETON"
         ],
         [
           "TORCH",
@@ -1305,7 +1383,7 @@
         ],
         [
           "ORC",
-          "GOBLIN",
+          "SLIME",
           "TORCH"
         ]
       ]
@@ -1344,12 +1422,12 @@
         ],
         [
           "MINOTAUR",
-          "GOBLIN",
+          "GARGOYLE",
           "MIND_FLAYER"
         ],
         [
           "WITCH",
-          "WOLF",
+          "BARD",
           "ORC"
         ]
       ]
@@ -1388,13 +1466,13 @@
         ],
         [
           "GOBLIN",
-          "RUBBLE",
+          "GARGOYLE",
           "WOLF"
         ],
         [
           "RAT",
-          "LAVA",
-          "SHADOW"
+          "SPORES",
+          "RUBBLE"
         ]
       ]
     },
@@ -1416,7 +1494,7 @@
         [
           "DWARF",
           "GOBLIN",
-          "LAVA"
+          "ROGUE"
         ]
       ]
     },
@@ -1427,12 +1505,12 @@
       "tiles": [
         [
           "MIND_FLAYER",
-          "MINOTAUR",
+          "BARD",
           "PIRATE_SHIP"
         ],
         [
           "GOBLIN",
-          "MIND_FLAYER",
+          "GARGOYLE",
           "WITCH"
         ],
         [
@@ -1449,8 +1527,8 @@
       "tiles": [
         [
           "WALL",
-          "WOLF",
-          "MINOTAUR"
+          "SKELETON",
+          "DRUID"
         ],
         [
           "WITCH",
@@ -1458,8 +1536,8 @@
           "RUBBLE"
         ],
         [
-          "LAVA",
-          "VAMPIRE",
+          "SPORES",
+          "SLIME",
           "SHADOW"
         ]
       ]
@@ -1481,7 +1559,7 @@
         ],
         [
           "ORC",
-          "GOBLIN",
+          "BARD",
           "TORCH"
         ]
       ]
@@ -1498,7 +1576,7 @@
         ],
         [
           "WOLF",
-          "RUBBLE",
+          "GARGOYLE",
           "MINOTAUR"
         ],
         [
@@ -1514,9 +1592,9 @@
       "archetype": "Minotaur Labyrinths",
       "tiles": [
         [
-          "WOLF",
+          "KNIGHT",
           "MINOTAUR",
-          "RUBBLE"
+          "WALL"
         ],
         [
           "WALL",
@@ -1526,7 +1604,7 @@
         [
           "ORC",
           "RAT",
-          "GOBLIN"
+          "MINOTAUR"
         ]
       ]
     },
@@ -1542,8 +1620,8 @@
         ],
         [
           "WITCH",
-          "WOLF",
-          "MINOTAUR"
+          "GARGOYLE",
+          "RUBBLE"
         ],
         [
           "DWARF",
@@ -1559,13 +1637,13 @@
       "tiles": [
         [
           "WALL",
-          "WOLF",
-          "MINOTAUR"
+          "SKELETON",
+          "GARGOYLE"
         ],
         [
           "GOBLIN",
           "MINOTAUR",
-          "RUBBLE"
+          "DRUID"
         ],
         [
           "TORCH",
@@ -1580,19 +1658,19 @@
       "archetype": "Minotaur Labyrinths",
       "tiles": [
         [
-          "MINOTAUR",
+          "GARGOYLE",
           "WITCH",
           "WALL"
         ],
         [
-          "PIRATE_SHIP",
-          "PIRATE_SHIP",
+          "PALADIN",
+          "GARGOYLE",
           "PALADIN"
         ],
         [
           "RAT",
-          "DWARF",
-          "LAVA"
+          "RUBBLE",
+          "SPORES"
         ]
       ]
     },
@@ -1608,7 +1686,7 @@
         ],
         [
           "WOLF",
-          "WALL",
+          "RUBBLE",
           "RUBBLE"
         ],
         [
@@ -1626,7 +1704,7 @@
         [
           "DWARF",
           "ORC",
-          "WOLF"
+          "KNIGHT"
         ],
         [
           "MIRROR",
@@ -1656,7 +1734,7 @@
           "CLERIC"
         ],
         [
-          "LAVA",
+          "ROGUE",
           "VAMPIRE",
           "DWARF"
         ]
@@ -1674,7 +1752,7 @@
         ],
         [
           "WALL",
-          "RUBBLE",
+          "BARD",
           "DWARF"
         ],
         [
@@ -1713,8 +1791,8 @@
       "tiles": [
         [
           "DWARF",
-          "MINOTAUR",
-          "WOLF"
+          "BARD",
+          "DRUID"
         ],
         [
           "ORC",
@@ -1735,7 +1813,7 @@
       "tiles": [
         [
           "WALL",
-          "WOLF",
+          "GARGOYLE",
           "DWARF"
         ],
         [
@@ -1744,7 +1822,7 @@
           "ORC"
         ],
         [
-          "GOBLIN",
+          "DRUID",
           "SHADOW",
           "RUBBLE"
         ]
@@ -1762,13 +1840,13 @@
         ],
         [
           "PIRATE_SHIP",
-          "CYCLOPS",
+          "RUBBLE",
           "CLERIC"
         ],
         [
-          "PIRATE_SHIP",
+          "KNIGHT",
           "CYCLOPS",
-          "GOBLIN"
+          "DRUID"
         ]
       ]
     },
@@ -1785,12 +1863,12 @@
         [
           "WALL",
           "MINOTAUR",
-          "WOLF"
+          "BARD"
         ],
         [
           "WITCH",
           "ORC",
-          "LAVA"
+          "SPORES"
         ]
       ]
     },
@@ -1810,8 +1888,8 @@
           "MIRROR"
         ],
         [
-          "GOBLIN",
-          "SHADOW",
+          "DRUID",
+          "RUBBLE",
           "VAMPIRE"
         ]
       ]
@@ -1823,7 +1901,7 @@
       "tiles": [
         [
           "WOLF",
-          "WALL",
+          "WOLF",
           "PALADIN"
         ],
         [
@@ -1833,8 +1911,8 @@
         ],
         [
           "ORC",
-          "WOLF",
-          "GOBLIN"
+          "BARD",
+          "WOLF"
         ]
       ]
     },
@@ -1854,9 +1932,9 @@
           "WOLF"
         ],
         [
-          "LAVA",
-          "SHADOW",
-          "VAMPIRE"
+          "SPORES",
+          "WOLF",
+          "RUBBLE"
         ]
       ]
     },
@@ -1867,18 +1945,18 @@
       "tiles": [
         [
           "WOLF",
-          "MINOTAUR",
+          "SKELETON",
           "WOLF"
         ],
         [
           "WALL",
-          "RUBBLE",
+          "DRUID",
           "PALADIN"
         ],
         [
           "ORC",
-          "SHADOW",
-          "GOBLIN"
+          "WOLF",
+          "WOLF"
         ]
       ]
     },
@@ -1888,18 +1966,18 @@
       "archetype": "Dire Wolf Hunting Grounds",
       "tiles": [
         [
-          "GOBLIN",
+          "WOLF",
           "MINOTAUR",
           "WITCH"
         ],
         [
           "WALL",
           "DWARF",
-          "BRIDGE"
+          "RUBBLE"
         ],
         [
           "GOBLIN",
-          "SHADOW",
+          "WOLF",
           "WOLF"
         ]
       ]
@@ -1910,7 +1988,7 @@
       "archetype": "Dire Wolf Hunting Grounds",
       "tiles": [
         [
-          "WITCH",
+          "WOLF",
           "MINOTAUR",
           "WOLF"
         ],
@@ -1922,7 +2000,7 @@
         [
           "ORC",
           "VAMPIRE",
-          "GOBLIN"
+          "WOLF"
         ]
       ]
     },
@@ -1933,18 +2011,18 @@
       "tiles": [
         [
           "WOLF",
-          "RUBBLE",
-          "MINOTAUR"
+          "WOLF",
+          "KNIGHT"
         ],
         [
           "WALL",
-          "BRIDGE",
-          "DWARF"
+          "RUBBLE",
+          "RAT"
         ],
         [
-          "RAT",
-          "LAVA",
-          "VAMPIRE"
+          "RUBBLE",
+          "SPORES",
+          "WOLF"
         ]
       ]
     },
@@ -1954,17 +2032,17 @@
       "archetype": "Dire Wolf Hunting Grounds",
       "tiles": [
         [
-          "MINOTAUR",
+          "GARGOYLE",
           "WOLF",
           "WALL"
         ],
         [
-          "ORC",
+          "WOLF",
           "RUBBLE",
           "PIRATE_SHIP"
         ],
         [
-          "GOBLIN",
+          "WOLF",
           "SHADOW",
           "WOLF"
         ]
@@ -1978,17 +2056,17 @@
         [
           "WOLF",
           "CLERIC",
-          "GOBLIN"
+          "WOLF"
         ],
         [
           "WALL",
-          "GOBLIN",
+          "RUBBLE",
           "CYCLOPS"
         ],
         [
           "DWARF",
-          "VAMPIRE",
-          "LAVA"
+          "WOLF",
+          "WOLF"
         ]
       ]
     },
@@ -2008,7 +2086,7 @@
           "WOLF"
         ],
         [
-          "ORC",
+          "WOLF",
           "SHADOW",
           "CYCLOPS"
         ]
@@ -2022,16 +2100,16 @@
         [
           "WOLF",
           "MINOTAUR",
-          "DWARF"
-        ],
-        [
-          "WALL",
-          "RUBBLE",
           "WOLF"
         ],
         [
+          "WOLF",
+          "WOLF",
+          "RUBBLE"
+        ],
+        [
           "GOBLIN",
-          "SHADOW",
+          "KNIGHT",
           "VAMPIRE"
         ]
       ]
@@ -2039,17 +2117,17 @@
     {
       "id": "C081",
       "name": "Holy Cross",
-      "archetype": "Paladin & Cleric Bastions",
+      "archetype": "Heroes' Bastion",
       "tiles": [
         [
-          "GOBLIN",
+          "KNIGHT",
           "PALADIN",
           "GOBLIN"
         ],
         [
           "WALL",
           "RUBBLE",
-          "WOLF"
+          "SLIME"
         ],
         [
           "ORC",
@@ -2061,15 +2139,15 @@
     {
       "id": "C082",
       "name": "Lich Purged",
-      "archetype": "Paladin & Cleric Bastions",
+      "archetype": "Heroes' Bastion",
       "tiles": [
         [
           "DRAGON",
           "CLERIC",
-          "GOBLIN"
+          "RUBBLE"
         ],
         [
-          "MINOTAUR",
+          "BARD",
           "RUBBLE",
           "WOLF"
         ],
@@ -2083,7 +2161,7 @@
     {
       "id": "C083",
       "name": "Dawn Bastion",
-      "archetype": "Paladin & Cleric Bastions",
+      "archetype": "Heroes' Bastion",
       "tiles": [
         [
           "PALADIN",
@@ -2091,7 +2169,7 @@
           "VAMPIRE"
         ],
         [
-          "BRIDGE",
+          "DRUID",
           "DRAGON",
           "CLERIC"
         ],
@@ -2104,13 +2182,13 @@
     },
     {
       "id": "C084",
-      "name": "Seer Shrine",
-      "archetype": "Paladin & Cleric Bastions",
+      "name": "Bardic Shrine",
+      "archetype": "Heroes' Bastion",
       "tiles": [
         [
-          "GOBLIN",
+          "GHOST",
           "CLERIC",
-          "VAMPIRE"
+          "BARD"
         ],
         [
           "DRAGON",
@@ -2127,12 +2205,12 @@
     {
       "id": "C085",
       "name": "Sanctified Hall",
-      "archetype": "Paladin & Cleric Bastions",
+      "archetype": "Heroes' Bastion",
       "tiles": [
         [
-          "RUBBLE",
-          "MINOTAUR",
-          "WOLF"
+          "KNIGHT",
+          "BARD",
+          "SLIME"
         ],
         [
           "DRAGON",
@@ -2148,35 +2226,35 @@
     },
     {
       "id": "C086",
-      "name": "Pacified Crypt",
-      "archetype": "Paladin & Cleric Bastions",
+      "name": "Druid Grove",
+      "archetype": "Heroes' Bastion",
       "tiles": [
         [
           "GOBLIN",
-          "WALL",
+          "DRUID",
           "DRAGON"
         ],
         [
           "CLERIC",
-          "GOBLIN",
+          "PALADIN",
           "PIRATE_SHIP"
         ],
         [
-          "DWARF",
-          "VAMPIRE",
-          "MINOTAUR"
+          "SHADOW",
+          "SPORES",
+          "RUBBLE"
         ]
       ]
     },
     {
       "id": "C087",
       "name": "Templar Arch",
-      "archetype": "Paladin & Cleric Bastions",
+      "archetype": "Heroes' Bastion",
       "tiles": [
         [
           "WALL",
           "PALADIN",
-          "GOBLIN"
+          "KNIGHT"
         ],
         [
           "MIRROR",
@@ -2185,7 +2263,7 @@
         ],
         [
           "ORC",
-          "LAVA",
+          "ROGUE",
           "CYCLOPS"
         ]
       ]
@@ -2193,16 +2271,16 @@
     {
       "id": "C088",
       "name": "Mercy Altar",
-      "archetype": "Paladin & Cleric Bastions",
+      "archetype": "Heroes' Bastion",
       "tiles": [
         [
           "WALL",
           "CLERIC",
-          "GOBLIN"
+          "DRUID"
         ],
         [
           "MIND_FLAYER",
-          "MINOTAUR",
+          "BARD",
           "VAMPIRE"
         ],
         [
@@ -2215,15 +2293,15 @@
     {
       "id": "C089",
       "name": "Crossguard",
-      "archetype": "Paladin & Cleric Bastions",
+      "archetype": "Heroes' Bastion",
       "tiles": [
         [
           "RUBBLE",
-          "ORC",
+          "DRUID",
           "WALL"
         ],
         [
-          "GOBLIN",
+          "KNIGHT",
           "WITCH",
           "MIMIC"
         ],
@@ -2236,13 +2314,13 @@
     },
     {
       "id": "C090",
-      "name": "Cleric Watch",
-      "archetype": "Paladin & Cleric Bastions",
+      "name": "Song & Shield",
+      "archetype": "Heroes' Bastion",
       "tiles": [
         [
           "DRAGON",
-          "GOBLIN",
-          "GOBLIN"
+          "BARD",
+          "RUBBLE"
         ],
         [
           "CLERIC",
@@ -2251,47 +2329,47 @@
         ],
         [
           "DWARF",
-          "SHADOW",
+          "KNIGHT",
           "PALADIN"
         ]
       ]
     },
     {
       "id": "C091",
-      "name": "Lava Span",
-      "archetype": "Mimic Vaults & Lava Bridges",
+      "name": "Spore Crawl",
+      "archetype": "Fungal Hollows & Rogue Den",
       "tiles": [
         [
-          "LAVA",
-          "BRIDGE",
-          "LAVA"
+          "RUBBLE",
+          "RUBBLE",
+          "RUBBLE"
         ],
         [
           "MINOTAUR",
-          "WOLF",
-          "WALL"
+          "WALL",
+          "SLIME"
         ],
         [
-          "ORC",
-          "RUBBLE",
-          "GOBLIN"
+          "SPORES",
+          "TORCH",
+          "RUBBLE"
         ]
       ]
     },
     {
       "id": "C092",
-      "name": "Bridge Mimic",
-      "archetype": "Mimic Vaults & Lava Bridges",
+      "name": "Myconid Mimic",
+      "archetype": "Fungal Hollows & Rogue Den",
       "tiles": [
         [
-          "BRIDGE",
+          "RUBBLE",
           "MIMIC",
-          "LAVA"
+          "SPORES"
         ],
         [
-          "MINOTAUR",
-          "RUBBLE",
-          "WOLF"
+          "GARGOYLE",
+          "DRUID",
+          "SKELETON"
         ],
         [
           "DWARF",
@@ -2303,7 +2381,7 @@
     {
       "id": "C093",
       "name": "Torch Crate",
-      "archetype": "Mimic Vaults & Lava Bridges",
+      "archetype": "Fungal Hollows & Rogue Den",
       "tiles": [
         [
           "MIMIC",
@@ -2311,92 +2389,92 @@
           "SHADOW"
         ],
         [
-          "PIRATE_SHIP",
+          "SLIME",
           "WALL",
-          "WOLF"
+          "PIRATE_SHIP"
         ],
         [
           "ORC",
           "VAMPIRE",
-          "RUBBLE"
+          "SKELETON"
         ]
       ]
     },
     {
       "id": "C094",
-      "name": "Magma Ford",
-      "archetype": "Mimic Vaults & Lava Bridges",
+      "name": "Dagger Ford",
+      "archetype": "Fungal Hollows & Rogue Den",
       "tiles": [
         [
-          "LAVA",
-          "BRIDGE",
-          "PIRATE_SHIP"
+          "RUBBLE",
+          "SLIME",
+          "TORCH"
         ],
         [
           "WALL",
-          "WOLF",
+          "KNIGHT",
           "RAT"
         ],
         [
-          "DWARF",
+          "ROGUE",
           "GOBLIN",
-          "VAMPIRE"
+          "DWARF"
         ]
       ]
     },
     {
       "id": "C095",
       "name": "Double Mimic",
-      "archetype": "Mimic Vaults & Lava Bridges",
+      "archetype": "Fungal Hollows & Rogue Den",
       "tiles": [
         [
           "DWARF",
           "MIMIC",
-          "ORC"
+          "SLIME"
         ],
         [
           "MINOTAUR",
-          "RUBBLE",
-          "WOLF"
+          "GARGOYLE",
+          "RUBBLE"
         ],
         [
+          "SPORES",
           "WALL",
-          "BRIDGE",
-          "LAVA"
+          "ORC"
         ]
       ]
     },
     {
       "id": "C096",
       "name": "Edge Chest",
-      "archetype": "Mimic Vaults & Lava Bridges",
+      "archetype": "Fungal Hollows & Rogue Den",
       "tiles": [
         [
           "MIMIC",
-          "GOBLIN",
+          "SKELETON",
           "WALL"
         ],
         [
-          "MINOTAUR",
-          "WOLF",
+          "GARGOYLE",
+          "BARD",
           "RUBBLE"
         ],
         [
           "ORC",
           "SHADOW",
-          "BRIDGE"
+          "ROGUE"
         ]
       ]
     },
     {
       "id": "C097",
-      "name": "Caldera Arch",
-      "archetype": "Mimic Vaults & Lava Bridges",
+      "name": "Fungal Arch",
+      "archetype": "Fungal Hollows & Rogue Den",
       "tiles": [
         [
-          "LAVA",
-          "BRIDGE",
-          "PIRATE_SHIP"
+          "SPORES",
+          "RUBBLE",
+          "SLIME"
         ],
         [
           "MINOTAUR",
@@ -2405,64 +2483,64 @@
         ],
         [
           "DWARF",
-          "VAMPIRE",
+          "DRUID",
           "RUBBLE"
         ]
       ]
     },
     {
       "id": "C098",
-      "name": "Lava & Mirror",
-      "archetype": "Mimic Vaults & Lava Bridges",
+      "name": "Spore & Mirror",
+      "archetype": "Fungal Hollows & Rogue Den",
       "tiles": [
         [
           "MEDUSA:N",
-          "LAVA",
+          "RUBBLE",
           "MIRROR"
         ],
         [
-          "BRIDGE",
+          "SPORES",
           "MINOTAUR",
           "MIMIC"
         ],
         [
           "WALL",
           "ORC",
-          "RUBBLE"
+          "GHOST"
         ]
       ]
     },
     {
       "id": "C099",
       "name": "Trickster Box",
-      "archetype": "Mimic Vaults & Lava Bridges",
+      "archetype": "Fungal Hollows & Rogue Den",
       "tiles": [
         [
           "WALL",
           "MIMIC",
-          "LAVA"
+          "SPORES"
         ],
         [
-          "MINOTAUR",
+          "SKELETON",
           "MEDUSA:W",
-          "BRIDGE"
+          "RUBBLE"
         ],
         [
-          "DWARF",
-          "SHADOW",
+          "SLIME",
+          "DRUID",
           "GOBLIN"
         ]
       ]
     },
     {
       "id": "C100",
-      "name": "Molten Causeway",
-      "archetype": "Mimic Vaults & Lava Bridges",
+      "name": "Shadowblade Way",
+      "archetype": "Fungal Hollows & Rogue Den",
       "tiles": [
         [
-          "WOLF",
-          "BRIDGE",
-          "LAVA"
+          "SLIME",
+          "RUBBLE",
+          "ROGUE"
         ],
         [
           "MINOTAUR",
@@ -2470,9 +2548,9 @@
           "RUBBLE"
         ],
         [
-          "ORC",
-          "RAT",
-          "PIRATE_SHIP"
+          "SKELETON",
+          "KNIGHT",
+          "SLIME"
         ]
       ]
     }

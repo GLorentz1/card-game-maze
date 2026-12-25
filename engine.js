@@ -1,12 +1,15 @@
 /**
- * Dead End Deck — Classic D&D Pen-and-Paper Resolution Engine (v6).
+ * Dead End Deck — Classic D&D Pen-and-Paper Resolution Engine (v7).
  * Features:
- * - Strict top-to-bottom algorithm order matching the Field Guide (#1 -> #23)
- * - Directional Medusa (N/E/S/W) & omni-directional Mirror (reflects all directions)
- * - Reworked Dragon (DEADLY, 3x3 scorch evaluated before Paladin & Cleric)
+ * - Strict top-to-bottom algorithm order matching the Field Guide (#1 -> #30)
+ * - Directional Medusa (N/E/S/W) & omni-directional Mirror (reflects Medusas + banishes Ghosts)
+ * - Reworked Minotaur (checks all 8 surrounding tiles for 2+ Walls)
+ * - Skeleton, Slime, Gargoyle, and Ghost local/board rules
+ * - Reworked Dragon (DEADLY, 3x3 scorch evaluated before Heroes)
  * - Pirate Ship vs. Cyclops enveloping corridors (outer pair wins!)
- * - Mimic copies both effectiveType and effectiveDir (and logs clearly as "Mimic (X)")
- * - Always-SAFE invariant for Entrance, Exit, Torch, Bridge, Mirror, Paladin, Cleric
+ * - Mimic resolves last (#30), copying final SAFE/DEADLY state of its left neighbor (or right on left edge)
+ * - Scaling Rat swarm (2/3/5/7) and Witch line (2/2/3/3) thresholds for 2x2..5x5 boards
+ * - Always-SAFE invariant for Entrance, Exit, Torch, Mirror, and all 5 Heroes (Knight, Paladin, Bard, Druid, Cleric)
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
@@ -24,17 +27,34 @@
     W: { dr: 0, dc: -1 }
   };
   const ORTHO_LIST = ['N', 'E', 'S', 'W'];
+  const DIAG_LIST = [
+    { dr: -1, dc: 1 },
+    { dr: 1, dc: 1 },
+    { dr: 1, dc: -1 },
+    { dr: -1, dc: -1 }
+  ];
+  const KNIGHT_TARGETS = new Set(['GOBLIN', 'RAT', 'SKELETON', 'SLIME']);
   const RAT_THRESHOLD = 5;
   const WITCH_LINE_THRESHOLD = 3;
   const MINOTAUR_WALL_THRESHOLD = 2;
   const CLERIC_THRESHOLD = 3;
+
+  function getRatThreshold(boardCardsPerSide) {
+    return Math.max(2, Math.floor((boardCardsPerSide * boardCardsPerSide) / 4) + 1);
+  }
+
+  function getWitchLineThreshold(boardCardsPerSide) {
+    return Math.max(2, Math.floor(boardCardsPerSide / 2) + 1);
+  }
   const ALWAYS_SAFE_TYPES = new Set([
     'ENTRANCE',
     'EXIT',
     'TORCH',
-    'BRIDGE',
     'MIRROR',
+    'KNIGHT',
     'PALADIN',
+    'BARD',
+    'DRUID',
     'CLERIC'
   ]);
 
@@ -109,15 +129,21 @@
               effectiveDir: parsed.dir,
               safe: def ? Boolean(def.defaultSafe) : false,
               lit: false,
-              bridged: false,
               mimicSource: null,
+              mimicCopiedType: null,
               medusaReflected: false,
               medusaHit: false,
+              ghostBanished: false,
+              rogueStrike: false,
               mindBlast: false,
+              sporeInfected: false,
               dragonScorch: false,
               pirateFire: false,
               cyclopsCleared: false,
+              knightSlain: false,
               paladinBlessed: false,
+              bardCharmed: false,
+              druidPurified: false,
               pacified: false,
               clericActive: false,
               clericThreatCount: 0,
@@ -152,14 +178,23 @@
   function resolveFromGrid(grid, legend) {
     const rows = grid.length;
     const cols = grid[0].length;
+    const boardCardsPerSide = Math.max(1, Math.round(rows / 3));
+    const ratThreshold = getRatThreshold(boardCardsPerSide);
+    const witchLineThreshold = getWitchLineThreshold(boardCardsPerSide);
+    let witchTriggered = false;
 
     const torchRays = [];
-    const bridgeRays = [];
     const medusaRays = [];
+    const mirrorRays = [];
+    const rogueStrikes = [];
     const mindBlasts = [];
+    const sporeSpreads = [];
     const pirateCorridors = [];
     const cyclopsCorridors = [];
+    const knightRays = [];
     const paladinCrosses = [];
+    const bardCrosses = [];
+    const druidAuras = [];
 
     function countOrthoEffective(r, c, targetType) {
       let count = 0;
@@ -173,54 +208,23 @@
       return count;
     }
 
-    // =========================================================================
-    // STEP 1 — Base Tiles & Mimic Copy (left neighbor; right on left edge)
-    // =========================================================================
-    function resolveMimic(r, c) {
-      const visited = new Set([`${r},${c}`]);
-      let cr = r;
-      let cc = c;
-      while (true) {
-        const nextC = cc === 0 ? cc + 1 : cc - 1;
-        if (!inBounds(cr, nextC, rows, cols)) {
-          return { type: 'RUBBLE', dir: null, src: null, note: 'nothing to copy (safe Rubble)' };
+    function count8Effective(r, c, targetType) {
+      let count = 0;
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nr = r + dr;
+          const nc = c + dc;
+          if (!inBounds(nr, nc, rows, cols)) continue;
+          if (grid[nr][nc].effectiveType === targetType) count++;
         }
-        const key = `${cr},${nextC}`;
-        if (visited.has(key)) {
-          return { type: 'RUBBLE', dir: null, src: null, note: 'copy loop (safe Rubble)' };
-        }
-        visited.add(key);
-        const neighbor = grid[cr][nextC];
-        if (neighbor.currentType === 'MIMIC') {
-          cc = nextC;
-          continue;
-        }
-        if (isEndpoint(neighbor)) {
-          return { type: 'RUBBLE', dir: null, src: { r: cr, c: nextC }, note: 'copied safe floor' };
-        }
-        const name = legend[neighbor.currentType] ? legend[neighbor.currentType].name : neighbor.currentType;
-        return {
-          type: neighbor.currentType,
-          dir: neighbor.currentDir,
-          src: { r: cr, c: nextC },
-          note: `copied ${name} from (${cr},${nextC})`
-        };
       }
+      return count;
     }
 
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const t = grid[r][c];
-        if (t.currentType !== 'MIMIC') continue;
-        const copied = resolveMimic(r, c);
-        t.effectiveType = copied.type;
-        t.effectiveDir = copied.dir;
-        t.mimicSource = copied.src;
-        t.effectsLog.push(`Mimic ${copied.note}`);
-      }
-    }
-
-    // Set base SAFE/DEADLY values (Step 1)
+    // =========================================================================
+    // STEP 1 — Base Tiles & Terrain (Mimic stays dormant until Step 6 #30)
+    // =========================================================================
     let ratCount = 0;
     const witchRowCount = new Array(rows).fill(0);
     const witchColCount = new Array(cols).fill(0);
@@ -238,12 +242,16 @@
           type === 'ENTRANCE' ||
           type === 'EXIT' ||
           type === 'RUBBLE' ||
+          type === 'FLOOR' ||
           type === 'TORCH' ||
-          type === 'BRIDGE' ||
           type === 'MIRROR' ||
+          type === 'KNIGHT' ||
           type === 'PALADIN' ||
+          type === 'BARD' ||
+          type === 'DRUID' ||
           type === 'CLERIC' ||
-          type === 'PIRATE_SHIP'
+          type === 'PIRATE_SHIP' ||
+          type === 'MIMIC'
         ) {
           t.safe = true;
         } else {
@@ -253,7 +261,7 @@
     }
 
     // =========================================================================
-    // STEP 2 — Local & Count Rules (Rat, Wolf, Orc, Dwarf, Minotaur, Witch)
+    // STEP 2 — Local & Count Rules (Rat, Wolf, Orc, Dwarf, Minotaur, Witch, Skeleton, Slime, Gargoyle)
     // =========================================================================
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
@@ -261,11 +269,11 @@
         const type = t.effectiveType;
 
         if (type === 'RAT') {
-          t.safe = ratCount < RAT_THRESHOLD;
+          t.safe = ratCount < ratThreshold;
           t.effectsLog.push(
             t.safe
-              ? `SAFE (${ratCount}/${RAT_THRESHOLD} Rats)`
-              : `DEADLY (${ratCount}/${RAT_THRESHOLD} Rats on board)`
+              ? `SAFE (${ratCount}/${ratThreshold} Rats)`
+              : `DEADLY (${ratCount}/${ratThreshold} Rats on board)`
           );
         } else if (type === 'WOLF') {
           const touchingWolf = countOrthoEffective(r, c, 'WOLF') > 0;
@@ -280,28 +288,45 @@
           t.safe = fighting;
           t.effectsLog.push(fighting ? 'SAFE (touching an Orc)' : 'DEADLY (no adjacent Orc)');
         } else if (type === 'MINOTAUR') {
-          const walls = countOrthoEffective(r, c, 'WALL');
+          const walls = count8Effective(r, c, 'WALL');
           t.safe = walls < MINOTAUR_WALL_THRESHOLD;
           t.effectsLog.push(
             t.safe
-              ? `SAFE (${walls}/${MINOTAUR_WALL_THRESHOLD} Walls)`
-              : `DEADLY (touching ${walls} Walls)`
+              ? `SAFE (${walls}/${MINOTAUR_WALL_THRESHOLD} surrounding Walls)`
+              : `DEADLY (${walls} surrounding Walls)`
           );
         } else if (type === 'WITCH') {
           const rCnt = witchRowCount[r];
           const cCnt = witchColCount[c];
-          t.safe = rCnt < WITCH_LINE_THRESHOLD && cCnt < WITCH_LINE_THRESHOLD;
+          t.safe = rCnt < witchLineThreshold && cCnt < witchLineThreshold;
+          if (!t.safe) witchTriggered = true;
           t.effectsLog.push(
             t.safe
-              ? `SAFE (row=${rCnt}, col=${cCnt})`
-              : `DEADLY (3+ Witches in line: row=${rCnt}, col=${cCnt})`
+              ? `SAFE (row=${rCnt}/${witchLineThreshold}, col=${cCnt}/${witchLineThreshold})`
+              : `DEADLY (${witchLineThreshold}+ Witches in line: row=${rCnt}, col=${cCnt})`
           );
+        } else if (type === 'SKELETON') {
+          const haunted = countOrthoEffective(r, c, 'SHADOW') > 0 || countOrthoEffective(r, c, 'VAMPIRE') > 0;
+          t.safe = !haunted;
+          t.effectsLog.push(
+            haunted ? 'DEADLY (touching Shadow or Vampire)' : 'SAFE (away from Shadow & Vampire)'
+          );
+        } else if (type === 'SLIME') {
+          const dried = count8Effective(r, c, 'TORCH') > 0 || count8Effective(r, c, 'DRAGON') > 0;
+          t.safe = dried;
+          t.effectsLog.push(
+            dried ? 'SAFE (dried by nearby Torch or Dragon)' : 'DEADLY (no Torch or Dragon in 3×3)'
+          );
+        } else if (type === 'GARGOYLE') {
+          const onEdge = r === 0 || r === rows - 1 || c === 0 || c === cols - 1;
+          t.safe = !onEdge;
+          t.effectsLog.push(onEdge ? 'DEADLY (on outer edge of board)' : 'SAFE (interior tile)');
         }
       }
     }
 
     // =========================================================================
-    // STEP 3 — Rays & Directional (Torch, Bridge, Medusa+Mirror, Mind Flayer)
+    // STEP 3 — Rays & Directional (Torch, Medusa+Mirror, Rogue, Mind Flayer)
     // =========================================================================
     function castRay(originR, originC, dirName, onTile, recordArr) {
       const d = DIRS[dirName];
@@ -338,24 +363,6 @@
               target.effectsLog.push(`SAFE (lit by ${src} (${r},${c}))`);
             }
           }, torchRays);
-        }
-      }
-    }
-
-    // Bridge rays: turn Lava SAFE (stopped by Wall)
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const t = grid[r][c];
-        if (t.effectiveType !== 'BRIDGE') continue;
-        const src = sourceLabel(t, 'Bridge');
-        for (const dirName of ORTHO_LIST) {
-          castRay(r, c, dirName, (target) => {
-            if (target.effectiveType === 'LAVA') {
-              target.bridged = true;
-              target.safe = true;
-              target.effectsLog.push(`SAFE (bridged by ${src} (${r},${c}))`);
-            }
-          }, bridgeRays);
         }
       }
     }
@@ -405,7 +412,7 @@
             medusaRays.push({ from: { r, c }, to: { r: lastR, c: lastC }, dir: dirName, reflected: false });
           }
           for (const target of targets) {
-            if (isAlwaysSafe(target) || target.effectiveType === 'WALL' || target.effectiveType === 'LAVA') continue;
+            if (isAlwaysSafe(target) || target.effectiveType === 'WALL' || target.effectiveType === 'MIMIC') continue;
             target.safe = false;
             target.medusaHit = true;
             target.effectsLog.push(`DEADLY (hit by ${src} (${r},${c}))`);
@@ -414,7 +421,53 @@
       }
     }
 
-    // Mind Flayer T-shape blast: 1 down (stem), then 3 across below that (blocked by Wall)
+    // Mirror rays: banish Ghosts in the same row or column (stopped by Wall)
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const t = grid[r][c];
+        if (t.effectiveType !== 'MIRROR') continue;
+        const src = sourceLabel(t, 'Mirror');
+        for (const dirName of ORTHO_LIST) {
+          castRay(r, c, dirName, (target) => {
+            if (target.effectiveType === 'GHOST') {
+              target.safe = true;
+              target.ghostBanished = true;
+              target.effectsLog.push(`SAFE (banished by ${src} (${r},${c}))`);
+            }
+          }, mirrorRays);
+        }
+      }
+    }
+
+    // Rogue (#19): Ambush strikes up to 2 tiles along all 4 diagonals (stopped by Wall)
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const t = grid[r][c];
+        if (t.effectiveType !== 'ROGUE') continue;
+        for (const d of DIAG_LIST) {
+          let lastR = r;
+          let lastC = c;
+          for (let step = 1; step <= 2; step++) {
+            const nr = r + d.dr * step;
+            const nc = c + d.dc * step;
+            if (!inBounds(nr, nc, rows, cols)) break;
+            const n = grid[nr][nc];
+            if (n.effectiveType === 'WALL') break;
+            lastR = nr;
+            lastC = nc;
+            if (isAlwaysSafe(n) || n.effectiveType === 'MIMIC') continue;
+            n.safe = false;
+            n.rogueStrike = true;
+            n.effectsLog.push(`DEADLY (ambushed by Rogue (${r},${c}))`);
+          }
+          if (lastR !== r || lastC !== c) {
+            rogueStrikes.push({ from: { r, c }, to: { r: lastR, c: lastC } });
+          }
+        }
+      }
+    }
+
+    // Mind Flayer (#20) T-shape blast: 1 down (stem), then 3 across below that (blocked by Wall)
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const t = grid[r][c];
@@ -435,7 +488,7 @@
           const target = grid[pt.r][pt.c];
           if (target.effectiveType === 'WALL') continue;
           hitPoints.push(pt);
-          if (isAlwaysSafe(target) || target.effectiveType === 'LAVA') continue;
+          if (isAlwaysSafe(target) || target.effectiveType === 'MIMIC') continue;
           target.safe = false;
           target.mindBlast = true;
           target.effectsLog.push(`DEADLY (blasted by ${src} (${r},${c}))`);
@@ -447,9 +500,39 @@
     }
 
     // =========================================================================
-    // STEP 4 — Area & Corridor Powers (Dragon 3x3, Pirate Ship vs. Cyclops)
+    // STEP 4 — Area, Spread & Corridor Powers (Spores, Dragon 3x3, Pirate Ship vs. Cyclops)
     // =========================================================================
-    // Reworked Dragon: DEADLY and scorches all 8 surrounding tiles (3x3)
+    // Spores (#21): Spreads orthogonally through any connected Rubble tiles
+    const visitedInfected = new Set();
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const t = grid[r][c];
+        if (t.effectiveType !== 'SPORES') continue;
+        const queue = [{ r, c }];
+        let head = 0;
+        while (head < queue.length) {
+          const cur = queue[head++];
+          for (const dirName of ORTHO_LIST) {
+            const d = DIRS[dirName];
+            const nr = cur.r + d.dr;
+            const nc = cur.c + d.dc;
+            if (!inBounds(nr, nc, rows, cols)) continue;
+            const key = `${nr},${nc}`;
+            if (visitedInfected.has(key)) continue;
+            const n = grid[nr][nc];
+            if (n.effectiveType !== 'RUBBLE') continue;
+            visitedInfected.add(key);
+            n.safe = false;
+            n.sporeInfected = true;
+            sporeSpreads.push({ from: { r: cur.r, c: cur.c }, to: { r: nr, c: nc } });
+            n.effectsLog.push(`DEADLY (infected by Spores (${r},${c}))`);
+            queue.push({ r: nr, c: nc });
+          }
+        }
+      }
+    }
+
+    // Reworked Dragon (#22): DEADLY and scorches all 8 surrounding tiles (3x3)
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const t = grid[r][c];
@@ -462,7 +545,7 @@
             const nc = c + dc;
             if (!inBounds(nr, nc, rows, cols)) continue;
             const n = grid[nr][nc];
-            if (isAlwaysSafe(n) || n.effectiveType === 'WALL' || n.effectiveType === 'LAVA') continue;
+            if (isAlwaysSafe(n) || n.effectiveType === 'WALL' || n.effectiveType === 'MIMIC' || n.effectiveType === 'SLIME') continue;
             n.safe = false;
             n.dragonScorch = true;
             n.effectsLog.push(`DEADLY (scorched by ${src} (${r},${c}))`);
@@ -559,7 +642,7 @@
         for (let i = corr.first + 1; i < corr.last; i++) {
           const pt = corr.coords[i];
           const t = grid[pt.r][pt.c];
-          if (isAlwaysSafe(t)) continue;
+          if (isAlwaysSafe(t) || t.effectiveType === 'MIMIC') continue;
           if (isMonsterType(t.effectiveType, legend)) {
             t.safe = true;
             t.cyclopsCleared = true;
@@ -567,6 +650,8 @@
             t.dragonScorch = false;
             t.mindBlast = false;
             t.medusaHit = false;
+            t.rogueStrike = false;
+            t.sporeInfected = false;
             t.effectsLog.push(`SAFE (Cyclops beam (${fromPt.r},${fromPt.c})–(${toPt.r},${toPt.c}))`);
           }
         }
@@ -575,7 +660,7 @@
         for (let i = corr.first; i <= corr.last; i++) {
           const pt = corr.coords[i];
           const t = grid[pt.r][pt.c];
-          if (isAlwaysSafe(t) || t.effectiveType === 'WALL') continue;
+          if (isAlwaysSafe(t) || t.effectiveType === 'WALL' || t.effectiveType === 'MIMIC') continue;
           t.safe = false;
           t.pirateFire = true;
           t.cyclopsCleared = false;
@@ -585,16 +670,37 @@
     }
 
     // =========================================================================
-    // STEP 5 — Final Holy Overrides (Paladin 2-Tile Cross & Cleric 3x3 Pacify)
+    // STEP 5 — Heroes & Healing (Knight, Paladin, Bard, Druid, Cleric)
     // =========================================================================
     const deadlyMonsterSnap = Array.from({ length: rows }, (_, r) =>
       Array.from({ length: cols }, (_, c) => {
         const t = grid[r][c];
-        return isMonsterType(t.effectiveType, legend) && !t.safe;
+        return t.effectiveType !== 'MIMIC' && isMonsterType(t.effectiveType, legend) && !t.safe;
       })
     );
 
-    // Paladin 2-tile holy cross (+) stopped by Wall
+    // Knight (#25): Charges down row & column (stopped by Wall), slaying low-tier foes
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const t = grid[r][c];
+        if (t.effectiveType !== 'KNIGHT') continue;
+        const src = sourceLabel(t, 'Knight');
+        for (const dirName of ORTHO_LIST) {
+          castRay(r, c, dirName, (target) => {
+            if (
+              KNIGHT_TARGETS.has(target.effectiveType) &&
+              (!target.safe || deadlyMonsterSnap[target.row][target.col])
+            ) {
+              target.safe = true;
+              target.knightSlain = true;
+              target.effectsLog.push(`SAFE (slain by ${src} (${r},${c}))`);
+            }
+          }, knightRays);
+        }
+      }
+    }
+
+    // Paladin (#26): 2-tile holy cross (+) stopped by Wall
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const t = grid[r][c];
@@ -612,8 +718,8 @@
             if (n.effectiveType === 'WALL') break;
             lastR = nr;
             lastC = nc;
-            if (n.effectiveType === 'LAVA') continue;
-            const isCursed = n.dragonScorch || n.pirateFire || n.mindBlast || n.medusaHit;
+            if (n.effectiveType === 'SPORES' || (n.effectiveType === 'SHADOW' && !n.lit) || n.effectiveType === 'MIMIC') continue;
+            const isCursed = n.dragonScorch || n.pirateFire || n.mindBlast || n.medusaHit || n.rogueStrike || n.sporeInfected;
             if (deadlyMonsterSnap[nr][nc] || isCursed) {
               n.safe = true;
               n.paladinBlessed = true;
@@ -627,7 +733,69 @@
       }
     }
 
-    // Cleric 3x3 pacify aura when 3+ deadly monsters surround them
+    // Bard (#27): 2-tile diagonal ballad (×) stopped by Wall
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const t = grid[r][c];
+        if (t.effectiveType !== 'BARD') continue;
+        const src = sourceLabel(t, 'Bard');
+        for (const d of DIAG_LIST) {
+          let lastR = r;
+          let lastC = c;
+          for (let step = 1; step <= 2; step++) {
+            const nr = r + d.dr * step;
+            const nc = c + d.dc * step;
+            if (!inBounds(nr, nc, rows, cols)) break;
+            const n = grid[nr][nc];
+            if (n.effectiveType === 'WALL') break;
+            lastR = nr;
+            lastC = nc;
+            if (n.effectiveType === 'SPORES' || (n.effectiveType === 'SHADOW' && !n.lit) || n.effectiveType === 'MIMIC') continue;
+            const isCursed = n.dragonScorch || n.pirateFire || n.mindBlast || n.medusaHit || n.rogueStrike || n.sporeInfected;
+            if (deadlyMonsterSnap[nr][nc] || isCursed) {
+              n.safe = true;
+              n.bardCharmed = true;
+              n.effectsLog.push(`SAFE (charmed by ${src} (${r},${c}))`);
+            }
+          }
+          if (lastR !== r || lastC !== c) {
+            bardCrosses.push({ from: { r, c }, to: { r: lastR, c: lastC } });
+          }
+        }
+      }
+    }
+
+    // Druid (#28): Purifies all 4 orthogonal neighbors (ignores Wall; clears Spores & Shadow too)
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const t = grid[r][c];
+        if (t.effectiveType !== 'DRUID') continue;
+        const src = sourceLabel(t, 'Druid');
+        for (const dirName of ORTHO_LIST) {
+          const d = DIRS[dirName];
+          const nr = r + d.dr;
+          const nc = c + d.dc;
+          if (!inBounds(nr, nc, rows, cols)) continue;
+          const n = grid[nr][nc];
+          if (n.effectiveType === 'WALL' || n.effectiveType === 'MIMIC') continue;
+          druidAuras.push({ from: { r, c }, to: { r: nr, c: nc } });
+          const isCursed = n.dragonScorch || n.pirateFire || n.mindBlast || n.medusaHit || n.rogueStrike || n.sporeInfected;
+          if (
+            !n.safe ||
+            deadlyMonsterSnap[nr][nc] ||
+            isCursed ||
+            n.effectiveType === 'SPORES' ||
+            n.effectiveType === 'SHADOW'
+          ) {
+            n.safe = true;
+            n.druidPurified = true;
+            n.effectsLog.push(`SAFE (purified by ${src} (${r},${c}))`);
+          }
+        }
+      }
+    }
+
+    // Cleric (#29): 3x3 pacify aura when 3+ deadly monsters surround them
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const t = grid[r][c];
@@ -655,7 +823,7 @@
               const nc = c + dc;
               if (!inBounds(nr, nc, rows, cols)) continue;
               const n = grid[nr][nc];
-              if (n.effectiveType === 'WALL' || n.effectiveType === 'LAVA') continue;
+              if (n.effectiveType === 'WALL' || n.effectiveType === 'MIMIC') continue;
               n.safe = true;
               n.pacified = true;
               n.effectsLog.push(`SAFE (pacified by ${src} (${r},${c}))`);
@@ -667,12 +835,63 @@
       }
     }
 
-    // Final Always-SAFE invariant
+    // Final Always-SAFE invariant (non-Mimic tiles)
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         if (isAlwaysSafe(grid[r][c])) {
           grid[r][c].safe = true;
         }
+      }
+    }
+
+    // =========================================================================
+    // STEP 6 — Final Copy (#30 Mimic copies final SAFE/DEADLY state)
+    // =========================================================================
+    function resolveMimicFinal(r, c) {
+      const visited = new Set([`${r},${c}`]);
+      let cr = r;
+      let cc = c;
+      while (true) {
+        const nextC = cc === 0 ? cc + 1 : cc - 1;
+        if (!inBounds(cr, nextC, rows, cols)) {
+          return { safe: true, src: null, copiedType: null, note: 'SAFE (nothing to copy — dormant)' };
+        }
+        const key = `${cr},${nextC}`;
+        if (visited.has(key)) {
+          return { safe: true, src: null, copiedType: null, note: 'SAFE (copy loop — dormant)' };
+        }
+        visited.add(key);
+        const neighbor = grid[cr][nextC];
+        if (neighbor.currentType === 'MIMIC') {
+          cc = nextC;
+          continue;
+        }
+        const copiedSafe = isWalkable(neighbor);
+        const label = neighbor.currentType === 'ENTRANCE'
+          ? 'Entrance'
+          : neighbor.currentType === 'EXIT'
+            ? 'Exit'
+            : legend[neighbor.currentType]
+              ? legend[neighbor.currentType].name
+              : neighbor.currentType;
+        const note = neighbor.currentType === 'WALL'
+          ? `DEADLY (copied Wall from (${cr},${nextC}))`
+          : copiedSafe
+            ? `SAFE (copied SAFE from ${label} (${cr},${nextC}))`
+            : `DEADLY (copied DEADLY from ${label} (${cr},${nextC}))`;
+        return { safe: copiedSafe, src: { r: cr, c: nextC }, copiedType: neighbor.currentType, note };
+      }
+    }
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const t = grid[r][c];
+        if (t.currentType !== 'MIMIC') continue;
+        const copied = resolveMimicFinal(r, c);
+        t.safe = copied.safe;
+        t.mimicSource = copied.src;
+        t.mimicCopiedType = copied.copiedType;
+        t.effectsLog.push(`Mimic ${copied.note}`);
       }
     }
 
@@ -683,16 +902,23 @@
       rows,
       cols,
       torchRays,
-      bridgeRays,
       medusaRays,
+      mirrorRays,
+      rogueStrikes,
       mindBlasts,
+      sporeSpreads,
       pirateCorridors,
       cyclopsCorridors,
+      knightRays,
       paladinCrosses,
+      bardCrosses,
+      druidAuras,
       bfsPath,
       solvable: bfsPath !== null,
       ratCount,
-      ratThreshold: RAT_THRESHOLD
+      ratThreshold,
+      witchLineThreshold,
+      witchTriggered
     };
   }
 
@@ -793,8 +1019,12 @@
   return {
     DIRS,
     ORTHO_LIST,
+    DIAG_LIST,
+    KNIGHT_TARGETS,
     RAT_THRESHOLD,
     WITCH_LINE_THRESHOLD,
+    getRatThreshold,
+    getWitchLineThreshold,
     MINOTAUR_WALL_THRESHOLD,
     CLERIC_THRESHOLD,
     ALWAYS_SAFE_TYPES,

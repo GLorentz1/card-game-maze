@@ -1,9 +1,9 @@
 /**
- * Dead End Deck — Browser Tabletop UI Controller (v6).
+ * Dead End Deck — Browser Tabletop UI Controller (v7).
  * - Seamless gapless board with subtle 3x3 card hairline seams
  * - Uniform tile backgrounds for calm readability
- * - Directional Medusa SVG icon (N/E/S/W) & Pirate Ship SVG icon
- * - Top-to-bottom Resolve Order reference panel (#1 -> #23)
+ * - Directional Medusa SVG, Pirate Ship SVG, Slime SVG, and Bard Lute SVG icons
+ * - Top-to-bottom Resolve Order reference panel (#1 -> #30)
  * - 1-second still hover before scrolling the reference list to the hovered tile
  */
 (function () {
@@ -65,6 +65,74 @@
     <path d="M6 42 Q15 39 24 42 T42 42" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/>
   </svg>`;
 
+  const SVG_SLIME = `<svg viewBox="0 0 48 48" class="tile-svg" aria-hidden="true">
+    <defs>
+      <radialGradient id="slimeGlow" cx="42%" cy="38%" r="58%">
+        <stop offset="0%" stop-color="#bef264" stop-opacity="0.95"/>
+        <stop offset="55%" stop-color="#22c55e" stop-opacity="0.9"/>
+        <stop offset="100%" stop-color="#14532d" stop-opacity="0.95"/>
+      </radialGradient>
+    </defs>
+    <path d="M9 36 C7 22 14 12 24 12 C34 12 41 22 39 36 C38 40 31 41 24 41 C17 41 10 40 9 36 Z" fill="url(#slimeGlow)" stroke="#86efac" stroke-width="1.6"/>
+    <ellipse cx="18" cy="21" rx="3.5" ry="2.2" transform="rotate(-24 18 21)" fill="rgba(255,255,255,0.45)"/>
+    <circle cx="19" cy="29" r="2.2" fill="#052e16"/>
+    <circle cx="29" cy="29" r="2.2" fill="#052e16"/>
+    <circle cx="19.8" cy="28.3" r="0.7" fill="#ecfccb"/>
+    <circle cx="29.8" cy="28.3" r="0.7" fill="#ecfccb"/>
+    <circle cx="31" cy="20" r="1.4" fill="rgba(236,252,203,0.6)"/>
+  </svg>`;
+
+  const SVG_BARD = `<svg viewBox="0 0 48 48" class="tile-svg" aria-hidden="true">
+    <defs>
+      <radialGradient id="luteBody" cx="42%" cy="40%" r="60%">
+        <stop offset="0%" stop-color="#fde68a"/>
+        <stop offset="60%" stop-color="#d97706"/>
+        <stop offset="100%" stop-color="#78350f"/>
+      </radialGradient>
+    </defs>
+    <g transform="rotate(-32 24 26)">
+      <rect x="21.5" y="6" width="5" height="16" rx="1.5" fill="#92400e" stroke="#fde68a" stroke-width="0.9"/>
+      <rect x="20" y="4" width="8" height="4" rx="1.5" fill="#78350f" stroke="#fcd34d" stroke-width="0.9"/>
+      <ellipse cx="24" cy="29" rx="10" ry="12" fill="url(#luteBody)" stroke="#fde68a" stroke-width="1.3"/>
+      <circle cx="24" cy="26" r="3.2" fill="#451a03" stroke="#fcd34d" stroke-width="0.9"/>
+      <rect x="19" y="34" width="10" height="2.4" rx="1" fill="#451a03"/>
+      <line x1="23" y1="8" x2="23" y2="34" stroke="#fef3c7" stroke-width="0.6" opacity="0.85"/>
+      <line x1="25" y1="8" x2="25" y2="34" stroke="#fef3c7" stroke-width="0.6" opacity="0.85"/>
+    </g>
+    <path d="M35 16 V9 L42 7 V14" fill="none" stroke="#f0abfc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="33.5" cy="16.5" r="2.1" fill="#f0abfc"/>
+    <circle cx="40.5" cy="14.5" r="2.1" fill="#f0abfc"/>
+  </svg>`;
+
+  const SVG_ROGUE = `<svg viewBox="0 0 48 48" class="tile-svg" aria-hidden="true">
+    <path d="M12 36 L34 14 M36 36 L14 14" stroke="#cbd5e1" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M12 36 L34 14 M36 36 L14 14" stroke="#f8fafc" stroke-width="1.1" stroke-linecap="round"/>
+    <path d="M10 30 L18 38 M38 30 L30 38" stroke="#f97316" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M24 8 C14 10 10 20 13 30 C16 24 20 22 24 22 C28 22 32 24 35 30 C38 20 34 10 24 8 Z" fill="#1e293b" stroke="#fb923c" stroke-width="1.6" stroke-linejoin="round"/>
+    <ellipse cx="19" cy="19" rx="2.2" ry="1.4" fill="#fb923c"/>
+    <ellipse cx="29" cy="19" rx="2.2" ry="1.4" fill="#fb923c"/>
+  </svg>`;
+
+  const SVG_SPORES = `<svg viewBox="0 0 48 48" class="tile-svg" aria-hidden="true">
+    <defs>
+      <radialGradient id="sporeCap" cx="42%" cy="34%" r="60%">
+        <stop offset="0%" stop-color="#e9d5ff"/>
+        <stop offset="50%" stop-color="#a855f7"/>
+        <stop offset="100%" stop-color="#581c87"/>
+      </radialGradient>
+    </defs>
+    <rect x="20" y="25" width="8" height="15" rx="3" fill="#d6d3d1" stroke="#57534e" stroke-width="1.1"/>
+    <path d="M8 27 C8 14 40 14 40 27 Z" fill="url(#sporeCap)" stroke="#c084fc" stroke-width="1.5" stroke-linejoin="round"/>
+    <circle cx="17" cy="21" r="2.2" fill="#bef264" opacity="0.9"/>
+    <circle cx="26" cy="18" r="2.8" fill="#d9f99d" opacity="0.9"/>
+    <circle cx="33" cy="22" r="1.9" fill="#bef264" opacity="0.85"/>
+    <circle cx="12" cy="11" r="1.8" fill="#a3e635" opacity="0.85"/>
+    <circle cx="23" cy="8" r="1.5" fill="#d9f99d" opacity="0.8"/>
+    <circle cx="36" cy="10" r="2" fill="#a3e635" opacity="0.85"/>
+    <circle cx="9" cy="34" r="1.5" fill="#c084fc" opacity="0.7"/>
+    <circle cx="39" cy="35" r="1.7" fill="#a3e635" opacity="0.75"/>
+  </svg>`;
+
   function buildMedusaSvg(dir) {
     const angle = dir === 'N' ? -90 : dir === 'S' ? 90 : dir === 'W' ? 180 : 0;
     return `<svg viewBox="0 0 48 48" class="tile-svg" aria-hidden="true">
@@ -79,18 +147,19 @@
   }
 
   const TILE_SIZES = {
-    2: 68,
-    3: 56,
-    4: 46,
-    5: 38
+    2: 124,
+    3: 92,
+    4: 72,
+    5: 58
   };
 
   const REF_GROUPS = [
-    { key: 1, label: 'Step 1 · Base Tiles & Copy', match: (e) => e.stepGroup === 1 },
+    { key: 1, label: 'Step 1 · Base Tiles & Terrain', match: (e) => e.stepGroup === 1 },
     { key: 2, label: 'Step 2 · Local & Count Rules', match: (e) => e.stepGroup === 2 },
     { key: 3, label: 'Step 3 · Rays & Directional', match: (e) => e.stepGroup === 3 },
-    { key: 4, label: 'Step 4 · Area & Corridor Powers', match: (e) => e.stepGroup === 4 },
-    { key: 5, label: 'Step 5 · Final Holy Overrides', match: (e) => e.stepGroup === 5 }
+    { key: 4, label: 'Step 4 · Area, Spread & Corridor Powers', match: (e) => e.stepGroup === 4 },
+    { key: 5, label: 'Step 5 · Heroes & Healing', match: (e) => e.stepGroup === 5 },
+    { key: 6, label: 'Step 6 · Final Copy', match: (e) => e.stepGroup === 6 }
   ];
 
   const HOVER_SCROLL_DELAY_MS = 1000;
@@ -133,6 +202,7 @@
     badgeMoves: document.getElementById('badge-moves'),
     badgeDeaths: document.getElementById('badge-deaths'),
     badgeRats: document.getElementById('badge-rats'),
+    badgeWitches: document.getElementById('badge-witches'),
     badgeCheck: document.getElementById('badge-check'),
     inspectorBar: document.getElementById('inspector-bar'),
     btnNewDeal: document.getElementById('btn-new-deal'),
@@ -160,12 +230,15 @@
   }
 
   function updateTileSizeVar() {
-    const base = TILE_SIZES[state.boardSize] || 52;
-    const maxBoardW = Math.max(300, Math.min(window.innerWidth - (window.innerWidth > 1080 ? 410 : 48), 900));
+    const base = TILE_SIZES[state.boardSize] || 72;
+    const availW = Math.max(320, window.innerWidth - (window.innerWidth > 1080 ? 392 : 32));
+    const reservedH = state.revealEffects ? 204 : 160;
+    const availH = Math.max(360, window.innerHeight - reservedH);
+    const maxBoardDim = Math.min(availW, availH, 1280);
     const nTiles = state.boardSize * 3;
     const overhead = state.boardSize * 2 + 24;
-    const fitSize = Math.floor((maxBoardW - overhead) / nTiles);
-    const finalSize = Math.max(24, Math.min(base, fitSize));
+    const fitSize = Math.floor((maxBoardDim - overhead) / nTiles);
+    const finalSize = Math.max(28, Math.min(base, fitSize));
     document.documentElement.style.setProperty('--tile-size', `${finalSize}px`);
   }
 
@@ -274,6 +347,10 @@
     if (t === 'EXIT') return SVG_EXIT;
     if (t === 'WALL') return SVG_WALL;
     if (t === 'PIRATE_SHIP') return SVG_PIRATE_SHIP;
+    if (t === 'SLIME') return SVG_SLIME;
+    if (t === 'BARD') return SVG_BARD;
+    if (t === 'ROGUE') return SVG_ROGUE;
+    if (t === 'SPORES') return SVG_SPORES;
     if (t === 'MEDUSA') return buildMedusaSvg(tile.currentDir || 'E');
     const def = DECK.legend[t];
     const icon = def ? def.icon : '?';
@@ -283,28 +360,33 @@
   function buildTileBadgesHtml(tile) {
     if (!state.revealEffects) return '';
     const badges = [];
-    if (tile.currentType === 'MIMIC' && tile.effectiveType && tile.effectiveType !== 'MIMIC') {
-      const def = DECK.legend[tile.effectiveType];
-      const copiedIcon = def ? def.icon : tile.effectiveType;
-      const dirArrow =
-        tile.effectiveType === 'MEDUSA'
-          ? { N: '↑', E: '→', S: '↓', W: '←' }[tile.effectiveDir || 'E'] || ''
-          : '';
-      badges.push(`<span class="micro-badge b-mimic" title="Mimic copying ${def ? def.name : tile.effectiveType}">→${copiedIcon}${dirArrow}</span>`);
+    if (tile.currentType === 'MIMIC' && tile.mimicSource) {
+      const arrow = tile.col === 0 ? '→' : '←';
+      const symbol = tile.safe ? '✓' : '✕';
+      const srcName = tile.mimicCopiedType && DECK.legend[tile.mimicCopiedType]
+        ? DECK.legend[tile.mimicCopiedType].name
+        : tile.mimicCopiedType || 'tile';
+      badges.push(`<span class="micro-badge b-mimic" title="Mimic copied ${tile.safe ? 'SAFE' : 'DEADLY'} from ${srcName}">${arrow}${symbol}</span>`);
     }
     if (tile.lit && (tile.effectiveType === 'SHADOW' || tile.effectiveType === 'VAMPIRE')) {
       badges.push('<span class="micro-badge b-lit" title="Lit by Torch ray">☀</span>');
     }
-    if (tile.bridged) {
-      badges.push('<span class="micro-badge b-bridge" title="Bridged Lava (SAFE)">🌉</span>');
+    if (tile.sporeInfected && !tile.pacified && !tile.paladinBlessed && !tile.bardCharmed && !tile.druidPurified) {
+      badges.push('<span class="micro-badge b-spores" title="Infected by Spores">🍄</span>');
+    }
+    if (tile.rogueStrike && !tile.pacified && !tile.paladinBlessed && !tile.bardCharmed && !tile.druidPurified && !tile.cyclopsCleared) {
+      badges.push('<span class="micro-badge b-rogue" title="Ambushed by Rogue">🗡</span>');
     }
     if (tile.medusaReflected) {
       badges.push('<span class="micro-badge b-mirror" title="Medusa reflected by Mirror">🪞</span>');
     }
+    if (tile.ghostBanished) {
+      badges.push('<span class="micro-badge b-ghost" title="Ghost banished by Mirror">🪞</span>');
+    }
     if (tile.pirateFire) {
       badges.push('<span class="micro-badge b-pirate" title="Pirate Ship crossfire">💥</span>');
     }
-    if (tile.dragonScorch && !tile.pacified && !tile.paladinBlessed && !tile.cyclopsCleared) {
+    if (tile.dragonScorch && !tile.pacified && !tile.paladinBlessed && !tile.bardCharmed && !tile.druidPurified && !tile.cyclopsCleared) {
       badges.push('<span class="micro-badge b-dragon" title="Dragon 3×3 scorch">🐉</span>');
     }
     if (tile.cyclopsCleared) {
@@ -316,8 +398,17 @@
     if (tile.mindBlast) {
       badges.push('<span class="micro-badge b-mind" title="Mind Flayer T-blast">🦑</span>');
     }
+    if (tile.knightSlain) {
+      badges.push('<span class="micro-badge b-knight" title="Slain by Knight">⚔</span>');
+    }
     if (tile.paladinBlessed) {
       badges.push('<span class="micro-badge b-paladin" title="Blessed by Paladin cross">🛡</span>');
+    }
+    if (tile.bardCharmed) {
+      badges.push('<span class="micro-badge b-bard" title="Charmed by Bard ballad">🎵</span>');
+    }
+    if (tile.druidPurified) {
+      badges.push('<span class="micro-badge b-druid" title="Purified by Druid">🌿</span>');
     }
     if (tile.pacified) {
       badges.push('<span class="micro-badge b-cleric" title="Pacified by Cleric">✨</span>');
@@ -338,7 +429,6 @@
     el.className = 'tile';
     if (t === 'RUBBLE') el.classList.add('is-rubble');
     if (t === 'WALL') el.classList.add('is-wall');
-    if (t === 'LAVA') el.classList.add('is-lava');
     if (tile.isEntrance) el.classList.add('is-entrance');
     if (tile.isExit) el.classList.add('is-exit');
     if (tile.safe) el.classList.add('state-safe');
@@ -517,26 +607,67 @@
       svg.appendChild(poly);
     };
 
-    // 1. Subtle Torch rays & Bridge spans
+    // 1. Subtle Torch rays & Mirror banish rays
     for (const seg of state.board.torchRays || []) {
       drawLine(seg.from, seg.to, { stroke: '#fbbf24', 'stroke-width': '1.6', opacity: '0.28' });
     }
-    for (const seg of state.board.bridgeRays || []) {
+    for (const seg of state.board.mirrorRays || []) {
       drawLine(seg.from, seg.to, {
-        stroke: '#d4a359',
-        'stroke-width': '2',
-        'stroke-dasharray': '4 6',
-        opacity: '0.45'
+        stroke: '#cbd5e1',
+        'stroke-width': '1.6',
+        'stroke-dasharray': '3 6',
+        opacity: '0.32'
       });
     }
 
-    // 2. Paladin 2-tile holy crosses
+    // 1b. Rogue diagonal ambushes & Spore orthogonal spreads
+    for (const seg of state.board.rogueStrikes || []) {
+      drawLine(seg.from, seg.to, {
+        stroke: '#f97316',
+        'stroke-width': '2.4',
+        'stroke-dasharray': '4 4',
+        opacity: '0.72'
+      });
+    }
+    for (const seg of state.board.sporeSpreads || []) {
+      drawLine(seg.from, seg.to, {
+        stroke: '#a3e635',
+        'stroke-width': '3',
+        opacity: '0.82',
+        style: 'filter: drop-shadow(0 0 4px rgba(163, 230, 53, 0.7));'
+      });
+    }
+
+    // 2. Hero Auras: Knight rays, Paladin crosses, Bard diagonal ballads, Druid purifies
+    for (const seg of state.board.knightRays || []) {
+      drawLine(seg.from, seg.to, {
+        stroke: '#60a5fa',
+        'stroke-width': '2',
+        'stroke-dasharray': '5 4',
+        opacity: '0.55'
+      });
+    }
     for (const seg of state.board.paladinCrosses || []) {
       drawLine(seg.from, seg.to, {
         stroke: '#fde047',
         'stroke-width': '2.4',
         'stroke-dasharray': '3 4',
         opacity: '0.58'
+      });
+    }
+    for (const seg of state.board.bardCrosses || []) {
+      drawLine(seg.from, seg.to, {
+        stroke: '#e879f9',
+        'stroke-width': '2.2',
+        'stroke-dasharray': '4 4',
+        opacity: '0.6'
+      });
+    }
+    for (const seg of state.board.druidAuras || []) {
+      drawLine(seg.from, seg.to, {
+        stroke: '#4ade80',
+        'stroke-width': '2.6',
+        opacity: '0.62'
       });
     }
 
@@ -605,7 +736,7 @@
 
   function updateHud() {
     if (!state.board) return;
-    const { solvable, ratCount, ratThreshold } = state.board;
+    const { solvable, ratCount, ratThreshold, witchLineThreshold, witchTriggered } = state.board;
     els.deckCount.textContent = String(DECK.cards.length);
 
     if (solvable) {
@@ -622,6 +753,11 @@
 
     els.badgeRats.textContent = `🐀 Rats: ${ratCount}/${ratThreshold}`;
     els.badgeRats.classList.toggle('is-unsolvable', ratCount >= ratThreshold);
+
+    if (els.badgeWitches) {
+      els.badgeWitches.textContent = `🧙 Coven: ${witchLineThreshold}+/line`;
+      els.badgeWitches.classList.toggle('is-unsolvable', Boolean(witchTriggered));
+    }
   }
 
   function resetInspector() {
@@ -644,23 +780,31 @@
     const icon = t === 'ENTRANCE' ? '🚪' : t === 'EXIT' ? '🏆' : def ? def.icon : '?';
 
     const flags = [];
-    if (t === 'MIMIC' && tile.effectiveType !== 'MIMIC') {
-      const effDef = DECK.legend[tile.effectiveType];
-      const effDir =
-        tile.effectiveType === 'MEDUSA' && tile.effectiveDir
-          ? ` ${{ N: '↑', E: '→', S: '↓', W: '←' }[tile.effectiveDir]}`
-          : '';
-      flags.push(`acting as ${effDef ? effDef.name : tile.effectiveType}${effDir}`);
+    if (t === 'MIMIC' && tile.mimicSource) {
+      const srcDef = tile.mimicCopiedType ? DECK.legend[tile.mimicCopiedType] : null;
+      const srcName = tile.mimicCopiedType === 'ENTRANCE'
+        ? 'Entrance'
+        : tile.mimicCopiedType === 'EXIT'
+          ? 'Exit'
+          : srcDef
+            ? srcDef.name
+            : tile.mimicCopiedType || 'tile';
+      flags.push(`copied ${tile.safe ? 'SAFE' : 'DEADLY'} from ${srcName}`);
     }
     if (tile.lit) flags.push('Torch-lit');
-    if (tile.bridged) flags.push('Bridged');
+    if (tile.sporeInfected) flags.push('Spore-infected');
+    if (tile.rogueStrike) flags.push('Rogue ambush');
     if (tile.dragonScorch) flags.push('Dragon 3×3 scorch');
     if (tile.pirateFire) flags.push('Pirate Ship crossfire');
     if (tile.cyclopsCleared) flags.push('Cyclops-cleared');
     if (tile.medusaHit) flags.push('Medusa gaze');
     if (tile.medusaReflected) flags.push('Reflected');
+    if (tile.ghostBanished) flags.push('Ghost banished');
     if (tile.mindBlast) flags.push('Mind Flayer T-blast');
+    if (tile.knightSlain) flags.push('Knight-slain');
     if (tile.paladinBlessed) flags.push('Paladin-blessed');
+    if (tile.bardCharmed) flags.push('Bard-charmed');
+    if (tile.druidPurified) flags.push('Druid-purified');
     if (tile.pacified) flags.push('Cleric-pacified');
 
     const safeText = tile.safe ? 'SAFE' : 'DEADLY';
@@ -859,9 +1003,17 @@
             ? SVG_WALL
             : entry.id === 'PIRATE_SHIP'
               ? SVG_PIRATE_SHIP
-              : entry.id === 'MEDUSA'
-                ? buildMedusaSvg('E')
-                : `<span>${entry.icon}</span>`;
+              : entry.id === 'SLIME'
+                ? SVG_SLIME
+                : entry.id === 'BARD'
+                  ? SVG_BARD
+                  : entry.id === 'ROGUE'
+                    ? SVG_ROGUE
+                    : entry.id === 'SPORES'
+                      ? SVG_SPORES
+                      : entry.id === 'MEDUSA'
+                        ? buildMedusaSvg('E')
+                        : `<span>${entry.icon}</span>`;
         const safeClass = entry.defaultSafe ? 'is-safe' : 'is-unsafe';
         const safeLabel = entry.defaultSafe ? 'Safe' : 'Deadly';
 
@@ -953,8 +1105,13 @@
 
     els.chkReveal.addEventListener('change', () => {
       state.revealEffects = els.chkReveal.checked;
+      updateTileSizeVar();
       refreshAllTileOverlays();
       if (!state.revealEffects) resetInspector();
+      requestAnimationFrame(() => {
+        positionPawn();
+        renderOverlay();
+      });
     });
 
     els.refSearch.addEventListener('input', () => {
