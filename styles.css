@@ -119,6 +119,8 @@ body {
   padding: 5px 10px;
   border-radius: 6px;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition: background 140ms ease, color 140ms ease;
 }
 
@@ -142,6 +144,8 @@ body {
   padding: 6px 12px;
   border-radius: 8px;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition: transform 100ms ease, background 140ms ease, border-color 140ms ease;
 }
 
@@ -176,6 +180,8 @@ body {
   border: 1px solid #2b3446;
   cursor: pointer;
   user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   font-size: 12px;
   color: var(--text-muted);
   transition: border-color 140ms ease, color 140ms ease;
@@ -412,6 +418,12 @@ body {
 
 .hint-safe { color: var(--accent-emerald); }
 .hint-unsafe { color: var(--accent-crimson); }
+.hint-touch { display: none; }
+
+@media (pointer: coarse), (max-width: 768px) {
+  .hint-desktop { display: none; }
+  .hint-touch { display: inline; }
+}
 
 /* =========================================================================
    Board Stage, Card-Stock Borders & Tiles
@@ -434,6 +446,19 @@ body {
     0 24px 60px rgba(0, 0, 0, 0.65),
     inset 0 1px 0 rgba(255, 224, 178, 0.08);
   perspective: 1100px;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.board-frame.is-dragging {
+  border-color: rgba(240, 184, 76, 0.55);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.65),
+    0 0 20px rgba(240, 184, 76, 0.16),
+    inset 0 1px 0 rgba(255, 224, 178, 0.14);
 }
 
 .board-frame.is-lethal {
@@ -478,6 +503,10 @@ body {
   border-radius: 6px;
   overflow: hidden;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .dungeon-card {
@@ -533,14 +562,20 @@ body {
   display: grid;
   place-items: center;
   cursor: pointer;
+  touch-action: none;
+  -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   overflow: hidden;
   transition: transform 90ms ease, border-color 120ms ease, box-shadow 140ms ease;
 }
 
-.tile:hover {
-  border-color: #9e835a;
-  z-index: 4;
+@media (hover: hover) {
+  .tile:hover {
+    border-color: #9e835a;
+    z-index: 4;
+  }
 }
 
 .tile.is-rubble .tile-icon {
@@ -720,10 +755,20 @@ body {
   filter: drop-shadow(0 0 10px rgba(245, 185, 66, 0.85)) drop-shadow(0 3px 5px rgba(0, 0, 0, 0.8));
 }
 
+.player-pawn.is-dragging {
+  transition: left 85ms cubic-bezier(0.22, 0.9, 0.3, 1), top 85ms cubic-bezier(0.22, 0.9, 0.3, 1);
+  filter: drop-shadow(0 0 16px rgba(245, 185, 66, 1)) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.85));
+}
+
 .pawn-svg {
   width: 100%;
   height: 100%;
   animation: pawnFloat 2.4s ease-in-out infinite;
+}
+
+.player-pawn.is-dragging .pawn-svg {
+  animation: none;
+  transform: scale(1.14);
 }
 
 @keyframes pawnFloat {
@@ -892,6 +937,8 @@ body {
   padding: 4px 9px;
   border-radius: 999px;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 
@@ -950,7 +997,8 @@ body {
   border-color: rgba(198, 159, 104, 0.55);
 }
 
-.ref-item.is-board-hover {
+.ref-item.is-board-hover,
+.ref-item.is-selected {
   background: #222c3f;
   border-color: var(--accent-gold);
   box-shadow: 0 0 0 1px rgba(240, 184, 76, 0.55), 0 0 14px rgba(240, 184, 76, 0.25);
@@ -1150,5 +1198,108 @@ body {
     max-height: 480px;
     border-left: none;
     border-top: 1px solid #262f40;
+  }
+}
+
+@media (max-width: 768px) {
+  .topbar {
+    position: static;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .brand-glyph {
+    width: 28px;
+    height: 28px;
+    font-size: 15px;
+  }
+
+  .brand-text h1 {
+    font-size: 15px;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .controls-group {
+    gap: 6px;
+    width: 100%;
+  }
+
+  .seg-btn {
+    padding: 6px 9px;
+    font-size: 12px;
+    min-height: 32px;
+  }
+
+  .btn {
+    padding: 6px 10px;
+    font-size: 11.5px;
+    min-height: 32px;
+  }
+
+  .toggle-chip {
+    padding: 5px 8px;
+    font-size: 11.5px;
+    min-height: 32px;
+  }
+
+  .tabletop {
+    padding: 6px 8px 10px;
+    gap: 6px;
+    overflow: visible;
+  }
+
+  .status-bar {
+    gap: 6px 10px;
+  }
+
+  .status-left {
+    gap: 8px;
+  }
+
+  .deck-pile {
+    width: 28px;
+    height: 36px;
+  }
+
+  .badge {
+    font-size: 10.5px;
+    padding: 3px 8px;
+  }
+
+  .board-stage {
+    min-height: auto;
+    padding: 2px 0;
+  }
+
+  .board-frame {
+    padding: 6px;
+    border-radius: 12px;
+    max-width: 100%;
+  }
+
+  .inspector-bar {
+    padding: 7px 10px;
+    font-size: 11.5px;
+  }
+
+  .ref-search {
+    font-size: 16px;
+  }
+
+  .reference-panel {
+    max-height: 60vh;
+  }
+
+  .ref-list {
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 480px) {
+  .modal-stats {
+    grid-template-columns: repeat(2, 1fr);
   }
 }

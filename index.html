@@ -80,9 +80,11 @@
           </div>
 
           <div class="status-hints" id="status-hints">
-            <span><kbd>WASD</kbd>/<kbd>Arrows</kbd> Move</span>
-            <span><kbd>Click</kbd> Mark <b class="hint-safe">✓</b>/<b class="hint-unsafe">✕</b></span>
-            <span><kbd>R</kbd> Reset</span>
+            <span class="hint-desktop"><kbd>WASD</kbd>/<kbd>Arrows</kbd> or Drag Move</span>
+            <span class="hint-desktop"><kbd>Click</kbd> Mark <b class="hint-safe">✓</b>/<b class="hint-unsafe">✕</b></span>
+            <span class="hint-desktop"><kbd>R</kbd> Reset</span>
+            <span class="hint-touch"><kbd>Drag</kbd> board to Move</span>
+            <span class="hint-touch"><kbd>Tap</kbd> tile to Mark <b class="hint-safe">✓</b>/<b class="hint-unsafe">✕</b></span>
           </div>
         </div>
 
@@ -113,7 +115,7 @@
 
         <!-- Tile Inspector Footer (visible when Reveal Effects is ON) -->
         <div class="inspector-bar" id="inspector-bar" hidden>
-          <span class="inspector-empty">Hover any tile to inspect its resolved state and effect trace.</span>
+          <span class="inspector-empty">Hover or tap any tile to inspect its resolved state and effect trace.</span>
         </div>
       </section>
 

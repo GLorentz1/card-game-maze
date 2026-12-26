@@ -176,6 +176,21 @@
   };
 
   const HOVER_SCROLL_DELAY_MS = 1000;
+  const TAP_SLOP_PX = 10;
+
+  const drag = {
+    pointerId: null,
+    pointerType: null,
+    startX: 0,
+    startY: 0,
+    anchorX: 0,
+    anchorY: 0,
+    startTile: null,
+    isDragging: false,
+    stepCount: 0,
+    suppressClickUntil: 0,
+    suppressContextUntil: 0
+  };
 
   const state = {
     boardSize: 3,
@@ -244,14 +259,25 @@
 
   function updateTileSizeVar() {
     const base = TILE_SIZES[state.boardSize] || 72;
-    const availW = Math.max(320, window.innerWidth - (window.innerWidth > 1080 ? 392 : 32));
-    const reservedH = state.revealEffects ? 204 : 160;
-    const availH = Math.max(360, window.innerHeight - reservedH);
-    const maxBoardDim = Math.min(availW, availH, 1280);
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const isDesktopSidebar = vw > 1080;
+    const isNarrow = vw <= 768;
+    const horizPadding = isDesktopSidebar ? 392 : isNarrow ? 20 : 36;
+    const availW = Math.max(240, vw - horizPadding);
+    const reservedH = isNarrow
+      ? (state.revealEffects ? 240 : 190)
+      : (state.revealEffects ? 204 : 160);
+    const availH = Math.max(240, vh - reservedH);
+    const maxBoardDim = isNarrow && vh >= vw
+      ? Math.min(availW, Math.max(availH, Math.floor(vh * 0.62)))
+      : Math.min(availW, availH, 1280);
     const nTiles = state.boardSize * 3;
-    const overhead = state.boardSize * 2 + 24;
+    const frameOverhead = isNarrow ? 16 : 24;
+    const overhead = state.boardSize * 2 + frameOverhead;
     const fitSize = Math.floor((maxBoardDim - overhead) / nTiles);
-    const finalSize = Math.max(28, Math.min(base, fitSize));
+    const minTile = isNarrow ? 18 : 28;
+    const finalSize = Math.max(minTile, Math.min(base, fitSize));
     document.documentElement.style.setProperty('--tile-size', `${finalSize}px`);
   }
 
@@ -284,6 +310,7 @@
 
   function dealNewBoard(animate = true) {
     if (state.isBusy) return;
+    endDrag();
     hideVictoryModal();
     clearHoverTimer();
 
@@ -504,17 +531,27 @@
 
             tileEl.addEventListener('click', (ev) => {
               ev.preventDefault();
+              if (performance.now() < drag.suppressClickUntil) return;
               cycleMark(r, c);
+              if (state.revealEffects) showInspector(r, c);
             });
             tileEl.addEventListener('contextmenu', (ev) => {
               ev.preventDefault();
+              if (
+                (drag.pointerId !== null && drag.pointerType !== 'mouse') ||
+                performance.now() < drag.suppressContextUntil
+              ) {
+                return;
+              }
               toggleUnsafeMark(r, c);
             });
             tileEl.addEventListener('mouseenter', (ev) => {
+              if (drag.pointerId !== null || performance.now() < drag.suppressClickUntil) return;
               scheduleReferenceHighlight(r, c, ev);
               if (state.revealEffects) showInspector(r, c);
             });
             tileEl.addEventListener('mousemove', (ev) => {
+              if (drag.pointerId !== null || performance.now() < drag.suppressClickUntil) return;
               scheduleReferenceHighlight(r, c, ev);
             });
 
@@ -782,7 +819,7 @@
   function resetInspector() {
     els.inspectorBar.hidden = !state.revealEffects;
     els.inspectorBar.innerHTML =
-      '<span class="inspector-empty">Hover any tile to inspect its resolved state and effect trace.</span>';
+      '<span class="inspector-empty">Hover or tap any tile to inspect its resolved state and effect trace.</span>';
   }
 
   function showInspector(r, c) {
@@ -842,12 +879,12 @@
   }
 
   function tryMove(dr, dc) {
-    if (state.isBusy || state.hasWon || !state.board) return;
+    if (state.isBusy || state.hasWon || !state.board) return 'blocked';
 
     const { rows, cols, grid } = state.board;
     const nr = state.player.r + dr;
     const nc = state.player.c + dc;
-    if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) return;
+    if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) return 'blocked';
 
     const targetKey = keyOf(nr, nc);
     const targetTile = grid[nr][nc];
@@ -859,7 +896,7 @@
         void el.offsetWidth;
         el.classList.add('is-bump');
       }
-      return;
+      return 'wall';
     }
 
     state.player.r = nr;
@@ -869,7 +906,7 @@
 
     if (!targetTile.safe) {
       triggerLethalHit();
-      return;
+      return 'lethal';
     }
 
     updateHud();
@@ -877,6 +914,91 @@
     if (targetTile.isExit) {
       state.hasWon = true;
       showVictoryModal();
+      return 'won';
+    }
+
+    return 'moved';
+  }
+
+  function vibrateTouch(pointerType, pattern) {
+    if (pointerType !== 'touch') return;
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try {
+        navigator.vibrate(pattern);
+      } catch (_) {}
+    }
+  }
+
+  function getDragThresholds() {
+    const raw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tile-size')) || 56;
+    return {
+      firstStep: Math.max(20, Math.min(36, Math.round(raw * 0.6))),
+      repeatStep: Math.max(28, Math.min(60, Math.round(raw)))
+    };
+  }
+
+  function endDrag() {
+    if (drag.pointerId !== null) {
+      try {
+        els.boardFrame.releasePointerCapture(drag.pointerId);
+      } catch (_) {}
+    }
+    drag.pointerId = null;
+    drag.pointerType = null;
+    drag.isDragging = false;
+    drag.stepCount = 0;
+    drag.startTile = null;
+    els.boardFrame.classList.remove('is-dragging');
+    els.playerPawn.classList.remove('is-dragging');
+  }
+
+  function processDragMove(x, y) {
+    const { firstStep, repeatStep } = getDragThresholds();
+    for (let i = 0; i < 8 && drag.pointerId !== null; i++) {
+      const threshold = drag.stepCount === 0 ? firstStep : repeatStep;
+      const dx = x - drag.anchorX;
+      const dy = y - drag.anchorY;
+      const absX = Math.abs(dx);
+      const absY = Math.abs(dy);
+      if (Math.max(absX, absY) < threshold) break;
+
+      let dr = 0;
+      let dc = 0;
+      if (absX >= threshold && absX >= absY * 1.15) {
+        dc = dx > 0 ? 1 : -1;
+      } else if (absY >= threshold && absY >= absX * 1.15) {
+        dr = dy > 0 ? 1 : -1;
+      } else {
+        break;
+      }
+
+      const outcome = tryMove(dr, dc);
+      if (outcome === 'moved') {
+        drag.stepCount++;
+        if (dc !== 0) {
+          drag.anchorX += dc * threshold;
+          drag.anchorY = y;
+        } else {
+          drag.anchorY += dr * threshold;
+          drag.anchorX = x;
+        }
+        vibrateTouch(drag.pointerType, 8);
+      } else if (outcome === 'wall' || outcome === 'blocked') {
+        drag.anchorX = x;
+        drag.anchorY = y;
+        if (outcome === 'wall') {
+          vibrateTouch(drag.pointerType, 16);
+        }
+        break;
+      } else if (outcome === 'lethal') {
+        vibrateTouch(drag.pointerType, [25, 35, 45]);
+        endDrag();
+        break;
+      } else if (outcome === 'won') {
+        vibrateTouch(drag.pointerType, [15, 30, 25]);
+        endDrag();
+        break;
+      }
     }
   }
 
@@ -1057,9 +1179,15 @@
 
         item.addEventListener('mouseenter', () => setHighlightedType(entry.id));
         item.addEventListener('mouseleave', () => setHighlightedType(null));
+        item.addEventListener('click', () => {
+          setHighlightedType(state.highlightedType === entry.id ? null : entry.id);
+        });
 
         if (entry.id === state.hoveredRefType) {
           item.classList.add('is-board-hover');
+        }
+        if (entry.id === state.highlightedType) {
+          item.classList.add('is-selected');
         }
         state.refItemEls.set(entry.id, item);
 
@@ -1099,7 +1227,15 @@
 
   function setHighlightedType(typeId) {
     if (state.highlightedType === typeId) return;
+    if (state.highlightedType) {
+      const prevRef = state.refItemEls.get(state.highlightedType);
+      if (prevRef) prevRef.classList.remove('is-selected');
+    }
     state.highlightedType = typeId;
+    if (typeId) {
+      const nextRef = state.refItemEls.get(typeId);
+      if (nextRef) nextRef.classList.add('is-selected');
+    }
     if (!state.board) return;
     for (const [k, el] of state.tileEls.entries()) {
       const [r, c] = k.split(',').map(Number);
@@ -1160,6 +1296,81 @@
       highlightReferenceItem(null);
     });
 
+    els.boardFrame.addEventListener('pointerdown', (ev) => {
+      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      if (state.isBusy || state.hasWon || !state.board) return;
+      if (drag.pointerId !== null) {
+        endDrag();
+        return;
+      }
+      drag.suppressClickUntil = 0;
+      const tileEl = ev.target && ev.target.closest ? ev.target.closest('.tile') : null;
+      const startTile =
+        tileEl && tileEl.dataset.r !== undefined && tileEl.dataset.c !== undefined
+          ? { r: Number(tileEl.dataset.r), c: Number(tileEl.dataset.c) }
+          : null;
+      drag.pointerId = ev.pointerId;
+      drag.pointerType = ev.pointerType;
+      drag.startX = ev.clientX;
+      drag.startY = ev.clientY;
+      drag.anchorX = ev.clientX;
+      drag.anchorY = ev.clientY;
+      drag.startTile = startTile;
+      drag.isDragging = false;
+      drag.stepCount = 0;
+    });
+
+    els.boardFrame.addEventListener('pointermove', (ev) => {
+      if (ev.pointerId !== drag.pointerId) return;
+      if (state.isBusy || state.hasWon) {
+        endDrag();
+        return;
+      }
+      if (!drag.isDragging) {
+        if (Math.hypot(ev.clientX - drag.startX, ev.clientY - drag.startY) < TAP_SLOP_PX) return;
+        drag.isDragging = true;
+        clearHoverTimer();
+        try {
+          els.boardFrame.setPointerCapture(ev.pointerId);
+        } catch (_) {}
+        els.boardFrame.classList.add('is-dragging');
+        els.playerPawn.classList.add('is-dragging');
+      }
+      processDragMove(ev.clientX, ev.clientY);
+    });
+
+    const handlePointerFinish = (ev) => {
+      if (ev.pointerId !== drag.pointerId) return;
+      const wasDragging = drag.isDragging;
+      const pointerType = drag.pointerType;
+      const startTile = drag.startTile;
+      endDrag();
+      if (wasDragging) {
+        drag.suppressClickUntil = performance.now() + 450;
+        if (pointerType !== 'mouse') {
+          drag.suppressContextUntil = performance.now() + 450;
+        }
+      } else if (ev.type === 'pointerup' && startTile && pointerType !== 'mouse') {
+        cycleMark(startTile.r, startTile.c);
+        if (state.revealEffects) showInspector(startTile.r, startTile.c);
+        highlightReferenceItem(state.board.grid[startTile.r][startTile.c].currentType);
+        drag.suppressClickUntil = performance.now() + 450;
+      }
+    };
+
+    els.boardFrame.addEventListener('pointerup', handlePointerFinish);
+    els.boardFrame.addEventListener('pointercancel', handlePointerFinish);
+
+    els.boardFrame.addEventListener(
+      'touchmove',
+      (ev) => {
+        if (ev.touches.length === 1) {
+          ev.preventDefault();
+        }
+      },
+      { passive: false }
+    );
+
     window.addEventListener('keydown', (ev) => {
       const target = ev.target;
       const tag = target && target.tagName ? target.tagName.toLowerCase() : '';
@@ -1188,13 +1399,18 @@
       }
     });
 
-    window.addEventListener('resize', () => {
+    const handleResize = () => {
       if (!state.board) return;
       updateTileSizeVar();
       requestAnimationFrame(() => {
         positionPawn();
         renderOverlay();
       });
+    };
+
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', () => {
+      window.setTimeout(handleResize, 120);
     });
   }
 
