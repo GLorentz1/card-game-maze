@@ -57,7 +57,7 @@ test('deck.json and deck-data.js match identically', () => {
   assert.deepStrictEqual(deckJs, deckJson);
 });
 
-test('30 legend entries (Spores & Rogue replace Lava & Bridge) in strict order with Mimic last (#30)', () => {
+test('30 legend entries (with directional Unicorn #24 and Mimic last #30) in strict order', () => {
   const entries = Object.values(legend);
   assert.strictEqual(entries.length, 30);
   const byCat = { TERRAIN: 0, ITEM: 0, HERO: 0, CREATURE: 0 };
@@ -69,18 +69,18 @@ test('30 legend entries (Spores & Rogue replace Lava & Bridge) in strict order w
   assert.strictEqual(byCat.HERO, 5);
   assert.strictEqual(byCat.CREATURE, 19);
 
-  assert.ok(!legend.LAVA && !legend.BRIDGE, 'LAVA and BRIDGE must be removed');
-  assert.ok(legend.SPORES && legend.ROGUE, 'SPORES and ROGUE must be present');
+  assert.ok(!legend.LAVA && !legend.BRIDGE && !legend.PIRATE_SHIP, 'LAVA, BRIDGE, and PIRATE_SHIP must be removed');
+  assert.ok(legend.SPORES && legend.ROGUE && legend.UNICORN, 'SPORES, ROGUE, and UNICORN must be present');
 
   const orders = entries.map((e) => e.resolveOrder).sort((a, b) => a - b);
   assert.deepStrictEqual(orders, Array.from({ length: 30 }, (_, i) => i + 1));
 
+  assert.strictEqual(legend.UNICORN.resolveOrder, 24);
   assert.strictEqual(legend.MIMIC.resolveOrder, 30);
   assert.strictEqual(legend.MIMIC.stepGroup, 6);
   assert.strictEqual(legend.CLERIC.resolveOrder, 29);
 
   // Dependency order assertions
-  assert.ok(legend.PIRATE_SHIP && !legend.LICH, 'PIRATE_SHIP replaces LICH');
   assert.ok(legend.SHADOW.resolveOrder < legend.TORCH.resolveOrder, 'Shadow before Torch');
   assert.ok(legend.VAMPIRE.resolveOrder < legend.TORCH.resolveOrder, 'Vampire before Torch');
   assert.ok(legend.RUBBLE.resolveOrder < legend.SPORES.resolveOrder, 'Rubble before Spores');
@@ -94,26 +94,37 @@ test('30 legend entries (Spores & Rogue replace Lava & Bridge) in strict order w
     assert.ok(legend.SPORES.resolveOrder < legend[h].resolveOrder, `Spores before ${h}`);
     assert.ok(legend.ROGUE.resolveOrder < legend[h].resolveOrder, `Rogue before ${h}`);
     assert.ok(legend.DRAGON.resolveOrder < legend[h].resolveOrder, `Dragon before ${h}`);
-    assert.ok(legend.PIRATE_SHIP.resolveOrder < legend[h].resolveOrder, `Pirate Ship before ${h}`);
     assert.ok(legend.CYCLOPS.resolveOrder < legend[h].resolveOrder, `Cyclops before ${h}`);
     assert.ok(legend.MIND_FLAYER.resolveOrder < legend[h].resolveOrder, `Mind Flayer before ${h}`);
     assert.ok(legend[h].resolveOrder < legend.MIMIC.resolveOrder, `${h} before Mimic`);
   }
 });
 
-test('100 unique cards, all 30 types, sparse Rubble, all 4 Medusa dirs, >=60% unpaired Orc/Dwarf', () => {
+test('200 unique card faces (100 double-sided pairs), all 30 types, sparse Rubble, all 4 Medusa & Unicorn dirs, >=60% unpaired Orc/Dwarf', () => {
+  const ids = new Set();
   const sigs = new Set();
   const names = new Set();
+  const pairSides = new Map();
   const seen = new Set();
   const medDirs = { N: 0, E: 0, S: 0, W: 0 };
+  const uniDirs = { N: 0, E: 0, S: 0, W: 0 };
   let rubble = 0;
   let totalOrc = 0, pairedOrc = 0, totalDwarf = 0, pairedDwarf = 0;
   const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 
+  assert.strictEqual(deckJson.cards.length, 200, 'Expected 200 card faces');
   for (const card of deckJson.cards) {
+    assert.ok(!ids.has(card.id), `Duplicate card id ${card.id}`);
+    ids.add(card.id);
     assert.ok(!names.has(card.name), `Duplicate card name ${card.name}`);
     names.add(card.name);
-    sigs.add(card.tiles.flat().join(','));
+    const sig = card.tiles.flat().join(',');
+    assert.ok(!sigs.has(sig), `Duplicate card layout on ${card.id} (${card.name})`);
+    sigs.add(sig);
+    assert.ok(card.pairId >= 1 && card.pairId <= 100, `Invalid pairId on ${card.id}: ${card.pairId}`);
+    assert.ok(card.side === 'A' || card.side === 'B', `Invalid side on ${card.id}: ${card.side}`);
+    if (!pairSides.has(card.pairId)) pairSides.set(card.pairId, new Set());
+    pairSides.get(card.pairId).add(card.side);
     for (let r = 0; r < 3; r++) {
       for (let c = 0; c < 3; c++) {
         const parsed = Engine.parseTileSpec(card.tiles[r][c]);
@@ -121,6 +132,7 @@ test('100 unique cards, all 30 types, sparse Rubble, all 4 Medusa dirs, >=60% un
         seen.add(parsed.type);
         if (parsed.type === 'RUBBLE') rubble++;
         if (parsed.type === 'MEDUSA') medDirs[parsed.dir]++;
+        if (parsed.type === 'UNICORN') uniDirs[parsed.dir]++;
         if (parsed.type === 'ORC') {
           totalOrc++;
           if (dirs.some(([dr, dc]) => card.tiles[r + dr]?.[c + dc] === 'DWARF')) pairedOrc++;
@@ -132,15 +144,21 @@ test('100 unique cards, all 30 types, sparse Rubble, all 4 Medusa dirs, >=60% un
       }
     }
   }
-  assert.strictEqual(sigs.size, 100);
+  assert.strictEqual(ids.size, 200);
+  assert.strictEqual(sigs.size, 200);
+  assert.strictEqual(pairSides.size, 100);
+  for (const [pid, sides] of pairSides.entries()) {
+    assert.ok(sides.has('A') && sides.has('B') && sides.size === 2, `pairId ${pid} missing A/B sides`);
+  }
   assert.strictEqual(seen.size, 30);
-  assert.ok(rubble <= 90, `Expected sparse Rubble <=90 (10%), got ${rubble}`);
+  assert.ok(rubble <= 180, `Expected sparse Rubble <=180 (10%), got ${rubble}`);
   assert.ok(medDirs.N > 0 && medDirs.E > 0 && medDirs.S > 0 && medDirs.W > 0, `Medusa dirs: ${JSON.stringify(medDirs)}`);
+  assert.ok(uniDirs.N > 0 && uniDirs.E > 0 && uniDirs.S > 0 && uniDirs.W > 0, `Unicorn dirs: ${JSON.stringify(uniDirs)}`);
   assert.ok(((totalOrc - pairedOrc) / totalOrc) >= 0.6, `Orc unpaired below 60%`);
   assert.ok(((totalDwarf - pairedDwarf) / totalDwarf) >= 0.6, `Dwarf unpaired below 60%`);
 });
 
-test('All 100 cards are valid as Start and Exit cards (no Mind Flayer at (0,1)/(0,2))', () => {
+test('All 200 card faces are valid as Start and Exit cards (no Mind Flayer at (0,1)/(0,2))', () => {
   const floorCard = {
     id: 'FL',
     name: 'Floor',
@@ -294,54 +312,115 @@ test('Scaling thresholds for RAT and WITCH across 2x2..5x5 boards', () => {
   assert.strictEqual(b4.grid[2][1].safe, true, '2 Witches in row stay SAFE on 4x4');
 });
 
-test('MIMIC resolves last (#30), copies final SAFE/DEADLY state, and stays dormant during Steps 1–5', () => {
+test('MIMIC resolves last (#30), becomes its left neighbor (or right on left edge/next to Entrance), and runs its rule', () => {
+  // Next to Entrance (0,1): copies right neighbor (0,2)
+  const entRes = resolve({
+    '0,1': 'MIMIC',
+    '0,2': 'PALADIN',
+    '1,1': 'ORC' // blessed by Mimic-Paladin in Step 6!
+  });
+  assert.strictEqual(entRes.grid[0][1].mimicCopiedType, 'PALADIN');
+  assert.strictEqual(entRes.grid[0][1].effectiveType, 'PALADIN');
+  assert.strictEqual(entRes.grid[0][1].safe, true);
+  assert.strictEqual(entRes.grid[1][1].safe, true, 'Mimic-Paladin blesses Orc at (1,1)');
+  assert.strictEqual(entRes.grid[1][1].paladinBlessed, true);
+
+  // Left edge (4,0): copies right neighbor (4,1); Wall (3,1) becomes impassable Wall
   const res = resolve({
-    '0,1': 'PALADIN',
-    '0,2': 'GOBLIN',
-    '0,3': 'MIMIC',
-    '0,4': 'MIMIC',
-    '2,1': 'DRAGON',
-    '2,2': 'RUBBLE',
-    '2,3': 'MIMIC',
     '3,1': 'WALL',
     '3,2': 'MIMIC',
     '4,0': 'MIMIC',
-    '4,1': 'GOBLIN',
-    '5,0': 'MEDUSA:S',
+    '4,1': 'ORC',
+    '5,0': 'MEDUSA:E',
     '5,1': 'MIMIC',
-    '5,2': 'RUBBLE'
+    '5,2': 'ORC'
   });
-
-  assert.strictEqual(res.grid[0][2].safe, true);
-  assert.strictEqual(res.grid[0][3].safe, true);
-  assert.strictEqual(res.grid[0][4].safe, true);
-  assert.strictEqual(res.grid[0][3].mimicCopiedType, 'GOBLIN');
-
-  assert.strictEqual(res.grid[2][2].safe, false);
-  assert.strictEqual(res.grid[2][3].safe, false);
-  assert.strictEqual(res.grid[2][3].mimicCopiedType, 'RUBBLE');
-
   assert.strictEqual(res.grid[3][2].safe, false);
   assert.strictEqual(res.grid[3][2].mimicCopiedType, 'WALL');
+  assert.strictEqual(Engine.isWallTile(res.grid[3][2]), true, 'Mimic-Wall is impassable');
 
   assert.strictEqual(res.grid[4][0].safe, false);
-  assert.strictEqual(res.grid[4][0].mimicCopiedType, 'GOBLIN');
+  assert.strictEqual(res.grid[4][0].mimicCopiedType, 'ORC');
 
-  assert.strictEqual(res.grid[5][1].safe, false);
-  assert.strictEqual(res.grid[5][2].safe, true, 'Mimic must NOT fire Medusa gaze');
-  assert.strictEqual(res.medusaRays.filter((r) => r.from.r === 5 && r.from.c === 1).length, 0);
-  assert.strictEqual(res.grid[5][1].medusaHit, false);
-  assert.strictEqual(res.grid[2][3].dragonScorch, false);
+  // Mimic becomes MEDUSA:E and petrifies Orc at (5,2) SAFE in Step 6
+  assert.strictEqual(res.grid[5][1].mimicCopiedType, 'MEDUSA');
+  assert.strictEqual(res.grid[5][1].effectiveDir, 'E');
+  assert.strictEqual(res.grid[5][2].safe, true, 'Mimic-Medusa petrifies Orc SAFE');
+  assert.strictEqual(res.grid[5][2].medusaPetrified, true);
 
+  // Mimic becomes DRAGON (Always Deadly) in Step 6 and overrides earlier Step 5 Paladin heal
+  const dragRes = resolve({
+    '2,1': 'DRAGON',
+    '2,2': 'MIMIC',
+    '2,3': 'RUBBLE',
+    '2,4': 'PALADIN'
+  });
+  assert.strictEqual(dragRes.grid[2][2].safe, false, 'Mimic-Dragon is Always Deadly');
+  assert.strictEqual(dragRes.grid[2][3].safe, false, 'Mimic-Dragon scorches Rubble DEADLY in Step 6');
+  assert.strictEqual(dragRes.grid[2][3].dragonScorch, true);
+
+  // Dormant Mimic must NOT trigger Cleric during Step 5
   const clericRes = resolve({
     '1,3': 'CLERIC',
-    '1,4': 'GOBLIN',
-    '2,4': 'GOBLIN',
+    '1,4': 'ORC',
+    '2,4': 'ORC',
     '1,5': 'MIMIC'
   });
   assert.strictEqual(clericRes.grid[1][3].clericActive, false, 'Dormant Mimic must not trigger Cleric');
-  assert.strictEqual(clericRes.grid[1][5].safe, false, 'Mimic copies deadly Goblin in Step 6');
+  assert.strictEqual(clericRes.grid[1][5].safe, false, 'Mimic becomes deadly Orc in Step 6');
   assert.strictEqual(clericRes.grid[1][5].pacified, false, 'Dormant Mimic not pacified by Cleric');
+});
+
+test('UNICORN (#24) faces N/E/S/W, heals up to 3 tiles in that direction (stopped by Wall), skips Always-Deadly; Mimic can become Unicorn', () => {
+  const res = resolve({
+    '2,1': 'UNICORN:E',
+    '2,2': 'ORC',         // dist 1 -> healed SAFE
+    '2,3': 'SHADOW',      // dist 2 -> healed SAFE
+    '2,4': 'SPORES',      // dist 3 -> healed SAFE
+    '2,5': 'ORC',         // dist 4 -> OUT OF RANGE, stays DEADLY
+    '2,0': 'ORC',         // behind -> NOT healed
+    '1,1': 'ORC',         // sideways -> NOT healed
+    '4,1': 'UNICORN:E',
+    '4,2': 'WALL',        // blocks beam
+    '4,3': 'ORC'          // blocked -> stays DEADLY
+  });
+  assert.strictEqual(res.grid[2][1].safe, true);
+  assert.strictEqual(res.grid[2][2].safe, true);
+  assert.strictEqual(res.grid[2][2].unicornHealed, true);
+  assert.strictEqual(res.grid[2][3].safe, true);
+  assert.strictEqual(res.grid[2][4].safe, true);
+  assert.strictEqual(res.grid[2][5].safe, false, 'Distance 4 not healed');
+  assert.strictEqual(res.grid[2][0].safe, false, 'Behind Unicorn not healed');
+  assert.strictEqual(res.grid[1][1].safe, false, 'Sideways not healed');
+  assert.strictEqual(res.grid[4][3].safe, false, 'Wall stops Unicorn beam');
+
+  const adRes = resolve({
+    '0,1': 'UNICORN:E',
+    '0,2': 'DRAGON',      // Always Deadly -> stays DEADLY
+    '0,3': 'ROGUE'        // Always Deadly -> stays DEADLY
+  });
+  assert.strictEqual(adRes.grid[0][2].safe, false, 'Dragon stays Always Deadly vs Unicorn');
+  assert.strictEqual(adRes.grid[0][3].safe, false, 'Rogue stays Always Deadly vs Unicorn');
+
+  // Unicorn Starts Safe (can be scorched DEADLY by Dragon)
+  const scorched = resolve({ '1,1': 'UNICORN:E', '1,2': 'DRAGON' });
+  assert.strictEqual(scorched.grid[1][1].safe, false, 'Unicorn can be scorched DEADLY by Dragon');
+
+  // Mimic becomes UNICORN:E and heals 3 tiles east in Step 6
+  const mUni = resolve({
+    '2,0': 'UNICORN:E',
+    '2,1': 'MIMIC',
+    '2,2': 'ORC',
+    '2,3': 'SHADOW',
+    '2,4': 'SPORES',
+    '2,5': 'ORC'
+  });
+  assert.strictEqual(mUni.grid[2][1].mimicCopiedType, 'UNICORN');
+  assert.strictEqual(mUni.grid[2][1].effectiveDir, 'E');
+  assert.strictEqual(mUni.grid[2][2].safe, true);
+  assert.strictEqual(mUni.grid[2][3].safe, true);
+  assert.strictEqual(mUni.grid[2][4].safe, true);
+  assert.strictEqual(mUni.grid[2][5].safe, false);
 });
 
 test('MINOTAUR checks all 8 surrounding tiles for 2+ Walls', () => {
@@ -396,7 +475,7 @@ test('GARGOYLE deadly on outer edge, safe in interior', () => {
   assert.strictEqual(res.grid[2][2].safe, true);
 });
 
-test('Directional MEDUSA shoots N/E/S/W & omni-directional MIRROR reflects Medusas and banishes Ghosts', () => {
+test('Directional MEDUSA petrifies deadly monsters SAFE (stopped by Wall/Mirror) & MIRROR reflects Medusa SAFE and banishes Ghosts', () => {
   const res = resolve({
     '2,2': 'MIRROR',
     '0,2': 'MEDUSA:S',
@@ -404,20 +483,39 @@ test('Directional MEDUSA shoots N/E/S/W & omni-directional MIRROR reflects Medus
     '4,2': 'MEDUSA:N',
     '2,0': 'MEDUSA:E',
     '4,5': 'MEDUSA:N',
+    '3,5': 'ORC',       // in Medusa:N line -> petrified SAFE!
+    '2,5': 'SHADOW',    // Terrain (not a monster) -> stays DEADLY
+    '1,5': 'SPORES',    // Terrain (not a monster) -> stays DEADLY
+    '0,5': 'DRAGON',    // Always Deadly -> stays DEADLY despite Medusa:N (and away from (2,4))
     '1,2': 'GHOST',
+    '1,3': 'WALL',
     '2,3': 'GHOST',
-    '3,3': 'GHOST'
+    '3,3': 'GHOST',
+    '3,4': 'WALL'
   });
-  assert.strictEqual(res.grid[0][2].safe, true);
+  assert.strictEqual(res.grid[0][2].safe, true, 'Medusa reflected by Mirror turns SAFE');
   assert.strictEqual(res.grid[2][4].safe, true);
   assert.strictEqual(res.grid[4][2].safe, true);
   assert.strictEqual(res.grid[2][0].safe, true);
   assert.strictEqual(res.grid[1][2].safe, true);
-  assert.strictEqual(res.grid[1][2].ghostBanished, true);
+  assert.strictEqual(res.grid[1][2].medusaPetrified, true, 'Ghost in Medusa line is petrified SAFE at #17 before Mirror #18');
   assert.strictEqual(res.grid[2][3].safe, true);
   assert.strictEqual(res.grid[3][3].safe, false);
-  assert.strictEqual(res.grid[4][5].safe, false);
-  assert.strictEqual(res.grid[3][5].safe, false);
+  assert.strictEqual(res.grid[4][5].safe, false, 'Unreflected Medusa stays DEADLY');
+  assert.strictEqual(res.grid[3][5].safe, true, 'Deadly Orc petrified SAFE by Medusa');
+  assert.strictEqual(res.grid[3][5].medusaPetrified, true);
+  assert.strictEqual(res.grid[2][5].safe, false, 'Shadow is not a monster');
+  assert.strictEqual(res.grid[1][5].safe, false, 'Spores is not a monster');
+  assert.strictEqual(res.grid[0][5].safe, false, 'Always-Deadly Dragon stays DEADLY');
+
+  // Mirror directly banishes a deadly Ghost with no Medusa in between
+  const banish = resolve({
+    '2,2': 'MIRROR',
+    '2,4': 'GHOST',
+    '1,4': 'WALL'
+  });
+  assert.strictEqual(banish.grid[2][4].safe, true);
+  assert.strictEqual(banish.grid[2][4].ghostBanished, true);
 
   const blocked = resolve({
     '2,2': 'MIRROR',
@@ -431,8 +529,12 @@ test('KNIGHT charges row/col (stopped by Wall) and slays Goblin/Rat/Skeleton/Sli
   const res = resolve({
     '2,1': 'KNIGHT',
     '2,3': 'GOBLIN',
+    '1,3': 'ORC',
+    '3,3': 'ORC',
     '2,4': 'WALL',
     '2,5': 'GOBLIN',
+    '1,5': 'ORC',
+    '3,5': 'ORC',
     '1,1': 'SLIME',
     '0,1': 'SKELETON',
     '0,2': 'SHADOW',
@@ -452,12 +554,12 @@ test('KNIGHT charges row/col (stopped by Wall) and slays Goblin/Rat/Skeleton/Sli
   assert.strictEqual(res.grid[4][1].safe, false);
 });
 
-test('BARD charms up to 2 tiles diagonally (stopped by Wall), ignores Spores & dark Shadow', () => {
+test('BARD charms up to 2 tiles diagonally (stopped by Wall), ignores Spores, Spore-infected Rubble & dark Shadow', () => {
   const res = resolve({
     '2,2': 'BARD',
-    '1,1': 'GOBLIN',
+    '1,1': 'ORC',
     '1,3': 'WALL',
-    '0,4': 'GOBLIN',
+    '0,4': 'ORC',
     '3,3': 'SHADOW',
     '4,4': 'SPORES',
     '4,0': 'ORC'
@@ -469,6 +571,26 @@ test('BARD charms up to 2 tiles diagonally (stopped by Wall), ignores Spores & d
   assert.strictEqual(res.grid[4][4].safe, false, 'Bard ignores Spores');
   assert.strictEqual(res.grid[4][0].safe, true);
   assert.strictEqual(res.grid[4][0].bardCharmed, true);
+
+  // Bard CANNOT clear Rubble infected by Spores; Paladin and Druid CAN
+  const spRes = resolve({
+    '1,0': 'SPORES',
+    '1,1': 'RUBBLE',    // infected by Spores
+    '2,2': 'BARD',      // diagonal to (1,1) -> must NOT clear!
+    '3,3': 'SPORES',
+    '3,4': 'RUBBLE',    // infected by Spores
+    '2,4': 'PALADIN',   // ortho to (3,4) -> CAN clear!
+    '4,0': 'SPORES',
+    '4,1': 'RUBBLE',    // infected by Spores
+    '5,1': 'DRUID'      // ortho to (4,1) -> CAN clear!
+  });
+  assert.strictEqual(spRes.grid[1][1].sporeInfected, true);
+  assert.strictEqual(spRes.grid[1][1].safe, false, 'Bard must NOT clear Spore-infected Rubble');
+  assert.strictEqual(spRes.grid[1][1].bardCharmed, false);
+  assert.strictEqual(spRes.grid[3][4].safe, true, 'Paladin clears Spore-infected Rubble');
+  assert.strictEqual(spRes.grid[3][4].paladinBlessed, true);
+  assert.strictEqual(spRes.grid[4][1].safe, true, 'Druid clears Spore-infected Rubble');
+  assert.strictEqual(spRes.grid[4][1].druidPurified, true);
 });
 
 test('DRUID purifies all 4 orthogonal neighbors including Spores & Shadow, ignores Wall', () => {
@@ -476,19 +598,19 @@ test('DRUID purifies all 4 orthogonal neighbors including Spores & Shadow, ignor
     '2,2': 'DRUID',
     '1,2': 'SPORES',
     '3,2': 'SHADOW',
-    '2,1': 'DRAGON',
+    '2,1': 'ORC',
     '2,3': 'WALL',
-    '1,1': 'GOBLIN'
+    '1,1': 'ORC'
   });
   assert.strictEqual(res.grid[1][2].safe, true, 'Druid purifies Spores');
   assert.strictEqual(res.grid[1][2].druidPurified, true);
   assert.strictEqual(res.grid[3][2].safe, true, 'Druid purifies Shadow');
-  assert.strictEqual(res.grid[2][1].safe, true, 'Druid purifies Dragon');
+  assert.strictEqual(res.grid[2][1].safe, true, 'Druid purifies Orc');
   assert.strictEqual(res.grid[2][3].safe, false, 'Druid ignores Wall');
-  assert.strictEqual(res.grid[1][1].safe, false, 'Diagonal Goblin not purified by Druid');
+  assert.strictEqual(res.grid[1][1].safe, false, 'Diagonal Orc not purified by Druid');
 });
 
-test('Reworked DRAGON is DEADLY, scorches 3x3 area, and is evaluated before Heroes', () => {
+test('Reworked DRAGON is ALWAYS DEADLY, scorches 3x3 area, and is evaluated before Heroes', () => {
   const res = resolve({
     '2,2': 'DRAGON',
     '1,1': 'RUBBLE',
@@ -502,50 +624,45 @@ test('Reworked DRAGON is DEADLY, scorches 3x3 area, and is evaluated before Hero
   assert.strictEqual(res.grid[1][1].dragonScorch, true);
   assert.strictEqual(res.grid[1][2].safe, true);
   assert.strictEqual(res.grid[2][3].safe, true);
-  assert.strictEqual(res.grid[2][2].safe, true);
+  assert.strictEqual(res.grid[2][2].safe, false, 'Dragon stays ALWAYS DEADLY despite Paladin');
   assert.strictEqual(res.grid[3][2].safe, false, 'Spores stays deadly');
   assert.strictEqual(res.grid[3][3].safe, false, 'Wall stays impassable');
 });
 
-test('PIRATE_SHIP safe alone; paired ships fire crossfire; outer pair wins vs CYCLOPS', () => {
-  const alone = resolve({ '1,1': 'PIRATE_SHIP' });
-  assert.strictEqual(alone.grid[1][1].safe, true);
+test('CYCLOPS deadly corridor beam turns tiles strictly between 2+ Cyclopes DEADLY (stopped by Wall; ignores Always-Safe & Mimic)', () => {
+  const alone = resolve({ '1,1': 'CYCLOPS', '1,2': 'RUBBLE' });
+  assert.strictEqual(alone.grid[1][1].safe, false, 'Cyclops starts DEADLY');
+  assert.strictEqual(alone.grid[1][2].safe, true, 'Lone Cyclops does not fire beam');
 
   const pair = resolve({
-    '1,0': 'PIRATE_SHIP',
+    '1,0': 'CYCLOPS',
     '1,2': 'RUBBLE',
-    '1,4': 'PIRATE_SHIP',
-    '3,1': 'PIRATE_SHIP',
-    '3,3': 'WALL',
-    '3,5': 'PIRATE_SHIP'
+    '1,3': 'TORCH',     // Always-Safe -> stays SAFE
+    '1,4': 'CYCLOPS',
+    '3,1': 'CYCLOPS',
+    '3,2': 'RUBBLE',
+    '3,3': 'WALL',      // blocks beam
+    '3,4': 'RUBBLE',
+    '3,5': 'CYCLOPS'
   });
-  assert.strictEqual(pair.grid[1][0].safe, false);
-  assert.strictEqual(pair.grid[1][2].safe, false);
-  assert.strictEqual(pair.grid[1][2].pirateFire, true);
-  assert.strictEqual(pair.grid[3][1].safe, true);
+  assert.strictEqual(pair.grid[1][2].safe, false, 'Rubble in Cyclops beam turns DEADLY');
+  assert.strictEqual(pair.grid[1][2].cyclopsBeam, true);
+  assert.strictEqual(pair.grid[1][3].safe, true, 'Always-Safe Torch survives Cyclops beam');
+  assert.strictEqual(pair.grid[3][2].safe, true, 'Wall stops Cyclops beam');
+  assert.strictEqual(pair.grid[3][4].safe, true, 'Wall stops Cyclops beam');
 
-  const cyWins = resolve({
-    '2,0': 'CYCLOPS',
-    '2,1': 'PIRATE_SHIP',
-    '2,2': 'GOBLIN',
-    '2,3': 'PIRATE_SHIP',
-    '2,4': 'CYCLOPS'
-  });
-  assert.strictEqual(cyWins.grid[2][1].safe, true);
-  assert.strictEqual(cyWins.grid[2][2].safe, true);
-
-  const psWins = resolve({
-    '2,0': 'PIRATE_SHIP',
-    '2,1': 'CYCLOPS',
+  // Vertical beam + Hero healing
+  const vert = resolve({
+    '0,2': 'CYCLOPS',
     '2,2': 'RUBBLE',
-    '2,3': 'CYCLOPS',
-    '2,4': 'PIRATE_SHIP'
+    '2,3': 'PALADIN',   // heals (2,2) in Step 5
+    '4,2': 'CYCLOPS'
   });
-  assert.strictEqual(psWins.grid[2][1].safe, false);
-  assert.strictEqual(psWins.grid[2][2].safe, false);
+  assert.strictEqual(vert.grid[2][2].cyclopsBeam, true);
+  assert.strictEqual(vert.grid[2][2].safe, true, 'Paladin heals tile hit by Cyclops beam');
 });
 
-test('Always-SAFE tiles (all 5 Heroes & 2 Relics) survive Rogue, Mind Flayer, Medusa, and Pirate Ship', () => {
+test('Always-SAFE tiles (all 5 Heroes & 2 Relics) survive Rogue, Mind Flayer, Dragon, and Cyclops beam', () => {
   const res = resolve({
     '0,3': 'MIND_FLAYER',
     '2,3': 'CLERIC',
@@ -555,11 +672,149 @@ test('Always-SAFE tiles (all 5 Heroes & 2 Relics) survive Rogue, Mind Flayer, Me
     '1,2': 'KNIGHT',
     '0,2': 'TORCH',
     '2,1': 'MIRROR',
-    '1,4': 'ROGUE'
+    '1,4': 'ROGUE',
+    '2,0': 'CYCLOPS',
+    '2,5': 'CYCLOPS'
   });
   for (const [r, c] of [[2,3],[2,4],[2,2],[1,3],[1,2],[0,2],[2,1]]) {
     assert.strictEqual(res.grid[r][c].safe, true, `Always-SAFE tile at (${r},${c}) must survive`);
   }
+});
+
+test('Always-DEADLY monsters (Dragon, Rogue, Mind Flayer) stay DEADLY vs Medusa gaze and all Heroes; Cyclops is Starts Deadly and can be healed by Heroes', () => {
+  const heroRes = resolve({
+    '2,2': 'CLERIC',
+    '1,2': 'DRAGON',
+    '2,1': 'CYCLOPS',
+    '2,3': 'ROGUE',
+    '3,2': 'MIND_FLAYER',
+    '1,1': 'ORC',       // adjacent to Cleric -> SHOULD be pacified!
+    '0,2': 'PALADIN',
+    '3,3': 'BARD',
+    '2,4': 'DRUID',
+    '1,3': 'MIMIC'      // left neighbor is DRAGON -> copies DEADLY
+  });
+  assert.strictEqual(heroRes.grid[2][2].clericActive, true, 'Always-DEADLY monsters trigger Cleric');
+  assert.strictEqual(heroRes.grid[1][1].safe, true, 'Non-Always-DEADLY Orc pacified by Cleric');
+  assert.strictEqual(heroRes.grid[1][2].safe, false, 'Dragon stays ALWAYS DEADLY');
+  assert.strictEqual(heroRes.grid[2][1].safe, true, 'Cyclops (Starts Deadly) pacified by Cleric');
+  assert.strictEqual(heroRes.grid[2][3].safe, false, 'Rogue stays ALWAYS DEADLY');
+  assert.strictEqual(heroRes.grid[3][2].safe, false, 'Mind Flayer stays ALWAYS DEADLY');
+  assert.strictEqual(heroRes.grid[1][3].safe, false, 'Mimic copies DEADLY from Dragon');
+
+  const medRes = resolve({
+    '2,0': 'MEDUSA:E',
+    '2,1': 'DRAGON',
+    '2,2': 'ROGUE',
+    '2,3': 'MIND_FLAYER',
+    '2,4': 'CYCLOPS'
+  });
+  assert.strictEqual(medRes.grid[2][1].safe, false, 'Dragon stays DEADLY vs Medusa');
+  assert.strictEqual(medRes.grid[2][2].safe, false, 'Rogue stays DEADLY vs Medusa');
+  assert.strictEqual(medRes.grid[2][3].safe, false, 'Mind Flayer stays DEADLY vs Medusa');
+  assert.strictEqual(medRes.grid[2][4].safe, true, 'Cyclops (Starts Deadly) petrified SAFE by Medusa');
+});
+
+test('Step 1 opening monster rules: Goblin, Vampire, and Ghost', () => {
+  const gobRes = resolve({
+    '1,1': 'GOBLIN',
+    '1,0': 'ORC',
+    '1,2': 'MIMIC',     // dormant Mimic must NOT count as a monster
+    '3,3': 'GOBLIN',
+    '2,3': 'ORC',
+    '3,4': 'DWARF'
+  });
+  assert.strictEqual(gobRes.grid[1][1].safe, true, 'Goblin touching 1 monster + dormant Mimic stays SAFE');
+  assert.strictEqual(gobRes.grid[3][3].safe, false, 'Goblin touching 2 monsters turns DEADLY');
+
+  const vampRes = resolve({
+    '1,1': 'VAMPIRE',
+    '2,2': 'SHADOW',    // diagonal surrounding Shadow -> turns Vampire DEADLY
+    '1,4': 'VAMPIRE',   // no surrounding Shadow -> stays SAFE
+    '3,1': 'VAMPIRE',
+    '4,2': 'SHADOW',
+    '3,4': 'TORCH'      // clears haunted Vampire at (3,1)
+  });
+  assert.strictEqual(vampRes.grid[1][1].safe, false, 'Vampire with surrounding Shadow turns DEADLY');
+  assert.strictEqual(vampRes.grid[1][4].safe, true, 'Vampire without Shadow stays SAFE');
+  assert.strictEqual(vampRes.grid[3][1].safe, true, 'Torch clears deadly Vampire');
+
+  const ghostRes = resolve({
+    '1,1': 'GHOST',
+    '1,2': 'WALL',      // touching Wall -> DEADLY
+    '0,3': 'GHOST',     // diagonal Wall at (1,2) -> DEADLY
+    '3,0': 'GHOST',     // no surrounding Wall -> SAFE
+    '4,4': 'GHOST',
+    '4,5': 'WALL',      // touching Wall -> DEADLY
+    '4,2': 'MIRROR'     // banishes Ghost at (4,4)
+  });
+  assert.strictEqual(ghostRes.grid[1][1].safe, false, 'Ghost touching Wall turns DEADLY');
+  assert.strictEqual(ghostRes.grid[0][3].safe, false, 'Ghost with diagonal surrounding Wall turns DEADLY');
+  assert.strictEqual(ghostRes.grid[3][0].safe, true, 'Ghost with no surrounding Wall stays SAFE');
+  assert.strictEqual(ghostRes.grid[4][4].safe, true, 'Mirror banishes deadly Ghost');
+  assert.strictEqual(ghostRes.grid[4][4].ghostBanished, true);
+});
+
+test('Copy hygiene: plain-English rules and valid safetyType on all 30 legend entries', () => {
+  const validSafety = new Set(['STARTS_SAFE', 'STARTS_DEADLY', 'ALWAYS_SAFE', 'ALWAYS_DEADLY', 'IMPASSABLE', 'COPIES']);
+  for (const entry of Object.values(legend)) {
+    assert.ok(validSafety.has(entry.safetyType), `${entry.id} has invalid safetyType: ${entry.safetyType}`);
+    assert.ok(!/\borthogonal(ly)?\b/i.test(entry.rule), `${entry.id} rule contains orthogonal: ${entry.rule}`);
+    assert.ok(!/\bcardinal\b/i.test(entry.rule), `${entry.id} rule contains cardinal: ${entry.rule}`);
+    assert.ok(!/\b(NW|NE|SE|SW)\b/.test(entry.rule), `${entry.id} rule contains compass abbrev: ${entry.rule}`);
+  }
+});
+
+test('No duplicate card faces or front/back pairs on the same dealt board (2x2..5x5)', () => {
+  for (const sz of [2, 3, 4, 5]) {
+    const rng = createSeededRng(4200 + sz);
+    for (let i = 0; i < 50; i++) {
+      const dealt = Engine.dealBoard(deckJson, sz, { guaranteeSolvable: false, rng });
+      const ids = new Set();
+      const sigs = new Set();
+      const pairIds = new Set();
+      assert.strictEqual(dealt.dealtCards.length, sz * sz);
+      for (const c of dealt.dealtCards) {
+        assert.ok(!ids.has(c.id), `Duplicate card id ${c.id} in ${sz}x${sz} deal`);
+        const sig = c.tiles.flat().join(',');
+        assert.ok(!sigs.has(sig), `Duplicate card layout ${c.name} in ${sz}x${sz} deal`);
+        assert.ok(!pairIds.has(c.pairId), `Both sides of physical card pairId=${c.pairId} dealt in ${sz}x${sz} deal`);
+        ids.add(c.id);
+        sigs.add(sig);
+        pairIds.add(c.pairId);
+      }
+    }
+  }
+});
+
+test('Current-state Cleric: earlier Step 5 Hero heal can prevent Cleric trigger', () => {
+  // Cleric at (2,2) surrounded by 3 deadly Orcs at (1,2), (2,3), (3,2).
+  // Paladin (#26) at (0,2) blesses Orc at (1,2) BEFORE Cleric (#29) evaluates.
+  const denied = resolve({
+    '2,2': 'CLERIC',
+    '1,2': 'ORC',
+    '2,3': 'ORC',
+    '3,2': 'ORC',
+    '0,2': 'PALADIN'
+  });
+  assert.strictEqual(denied.grid[1][2].safe, true, 'Paladin heals Orc at (1,2) first');
+  assert.strictEqual(denied.grid[2][2].clericThreatCount, 2, 'Cleric sees only 2 currently deadly monsters');
+  assert.strictEqual(denied.grid[2][2].clericActive, false, 'Cleric does NOT trigger');
+  assert.strictEqual(denied.grid[2][3].safe, false, 'Remaining Orc (2,3) stays DEADLY');
+  assert.strictEqual(denied.grid[3][2].safe, false, 'Remaining Orc (3,2) stays DEADLY');
+
+  // With 3 monsters still deadly when Cleric runs (no earlier Hero heals them), Cleric triggers.
+  const active = resolve({
+    '2,2': 'CLERIC',
+    '1,2': 'ORC',
+    '2,3': 'ORC',
+    '3,2': 'ORC'
+  });
+  assert.strictEqual(active.grid[2][2].clericThreatCount, 3);
+  assert.strictEqual(active.grid[2][2].clericActive, true);
+  assert.strictEqual(active.grid[1][2].safe, true);
+  assert.strictEqual(active.grid[2][3].safe, true);
+  assert.strictEqual(active.grid[3][2].safe, true);
 });
 
 console.log('\n=== 3. Percolation & Deal Experience Summary (500 deals per size) ===');
@@ -613,7 +868,7 @@ for (const size of sizes) {
     const torchHit = new Set(), mirrorGhostHit = new Set(), mirrorMedHit = new Set();
     const medusaHitSrc = new Set(), rogueHitSrc = new Set(), mfHitSrc = new Set();
     const sporeHitSrc = new Set(), dragonHitSrc = new Set();
-    const knightHitSrc = new Set(), palHitSrc = new Set(), bardHitSrc = new Set(), druidHitSrc = new Set();
+    const uniHitSrc = new Set(), knightHitSrc = new Set(), palHitSrc = new Set(), bardHitSrc = new Set(), druidHitSrc = new Set();
 
     for (let r = 0; r < raw.rows; r++) {
       for (let c = 0; c < raw.cols; c++) {
@@ -625,11 +880,12 @@ for (const size of sizes) {
           if (msg.includes('lit by')) torchHit.add(src);
           if (msg.includes('banished by')) mirrorGhostHit.add(src);
           if (msg.includes('reflected by')) mirrorMedHit.add(src);
-          if (msg.includes('hit by')) medusaHitSrc.add(src);
+          if (msg.includes('petrified by')) medusaHitSrc.add(src);
           if (msg.includes('ambushed by')) rogueHitSrc.add(src);
           if (msg.includes('blasted by')) mfHitSrc.add(src);
           if (msg.includes('infected by')) sporeHitSrc.add(src);
           if (msg.includes('scorched by')) dragonHitSrc.add(src);
+          if (msg.includes('healed by')) uniHitSrc.add(src);
           if (msg.includes('slain by')) knightHitSrc.add(src);
           if (msg.includes('blessed by')) palHitSrc.add(src);
           if (msg.includes('charmed by')) bardHitSrc.add(src);
@@ -665,17 +921,17 @@ for (const size of sizes) {
         else if (id === 'MIND_FLAYER') act = mfHitSrc.has(k);
         else if (id === 'SPORES') act = sporeHitSrc.has(k);
         else if (id === 'DRAGON') act = dragonHitSrc.has(k);
-        else if (id === 'PIRATE_SHIP') act = t.pirateFire;
         else if (id === 'CYCLOPS') act = raw.cyclopsCorridors.some((co) => (co.from.r === r && co.from.c === c) || (co.to.r === r && co.to.c === c));
+        else if (id === 'UNICORN') act = uniHitSrc.has(k);
         else if (id === 'KNIGHT') act = knightHitSrc.has(k);
         else if (id === 'PALADIN') act = palHitSrc.has(k);
         else if (id === 'BARD') act = bardHitSrc.has(k);
         else if (id === 'DRUID') act = druidHitSrc.has(k);
         else if (id === 'CLERIC') act = t.clericActive;
         else if (id === 'SHADOW') act = t.lit || t.druidPurified || t.pacified;
-        else if (id === 'VAMPIRE') act = t.lit || t.paladinBlessed || t.bardCharmed || t.druidPurified || t.pacified || t.cyclopsCleared;
-        else if (id === 'GHOST') act = t.ghostBanished;
-        else if (id === 'GOBLIN') act = t.knightSlain || t.paladinBlessed || t.bardCharmed || t.druidPurified || t.pacified || t.cyclopsCleared;
+        else if (id === 'VAMPIRE') act = t.effectsLog.some((m) => m.includes('Shadow in surrounding tiles'));
+        else if (id === 'GHOST') act = t.effectsLog.some((m) => m.startsWith('DEADLY') && m.includes('Wall in surrounding tiles'));
+        else if (id === 'GOBLIN') act = t.effectsLog.some((m) => m.startsWith('DEADLY') && m.includes('touching '));
         else if (id === 'MIMIC') {
           act = t.mimicSource !== null;
           if (t.safe) stats[id].safeCopy++;

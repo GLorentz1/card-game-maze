@@ -53,18 +53,6 @@
     <path d="M24 8 L33 19 L28 19 L28 28 L20 28 L20 19 L15 19 Z" fill="url(#exitGlow)" stroke="#fff2bd" stroke-width="1.8" stroke-linejoin="round"/>
   </svg>`;
 
-  const SVG_PIRATE_SHIP = `<svg viewBox="0 0 48 48" class="tile-svg" aria-hidden="true">
-    <line x1="24" y1="8" x2="24" y2="31" stroke="#b8986b" stroke-width="2.6" stroke-linecap="round"/>
-    <path d="M24 10 L39 25 L24 27 Z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
-    <path d="M23 12 L12 24 L23 26 Z" fill="#cbd5e1" stroke="#64748b" stroke-width="1"/>
-    <path d="M24 7 L32 10 L24 13 Z" fill="#ef4444"/>
-    <path d="M7 29 H41 L35 39 H13 Z" fill="#6b4423" stroke="#d4a359" stroke-width="1.5" stroke-linejoin="round"/>
-    <circle cx="18" cy="34" r="1.8" fill="#1e1b18"/>
-    <circle cx="24" cy="34" r="1.8" fill="#1e1b18"/>
-    <circle cx="30" cy="34" r="1.8" fill="#1e1b18"/>
-    <path d="M6 42 Q15 39 24 42 T42 42" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/>
-  </svg>`;
-
   const SVG_SLIME = `<svg viewBox="0 0 48 48" class="tile-svg" aria-hidden="true">
     <defs>
       <radialGradient id="slimeGlow" cx="42%" cy="38%" r="58%">
@@ -146,6 +134,22 @@
     </svg>`;
   }
 
+  function buildUnicornSvg(dir) {
+    const angle = dir === 'N' ? -90 : dir === 'S' ? 90 : dir === 'W' ? 180 : 0;
+    return `<svg viewBox="0 0 48 48" class="tile-svg" aria-hidden="true">
+      <g transform="rotate(${angle} 24 24)">
+        <path d="M12 14 Q7 20 11 26 Q6 31 12 36" stroke="#f472b6" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M14 16 Q9 22 13 28" stroke="#c084fc" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <path d="M11 32 L15 16 Q18 11 24 12 L28 16 L30 22 Q30 30 22 33 Z" fill="#f8fafc" stroke="#e879f9" stroke-width="1.6" stroke-linejoin="round"/>
+        <polygon points="28,17 45,24 27,26" fill="#fde047" stroke="#f472b6" stroke-width="1.2" stroke-linejoin="round"/>
+        <line x1="31" y1="19" x2="31" y2="25" stroke="#f59e0b" stroke-width="1"/>
+        <line x1="36" y1="21" x2="36" y2="25" stroke="#f59e0b" stroke-width="1"/>
+        <circle cx="22" cy="19" r="1.8" fill="#581c87"/>
+        <circle cx="22.5" cy="18.4" r="0.6" fill="#fff"/>
+      </g>
+    </svg>`;
+  }
+
   const TILE_SIZES = {
     2: 124,
     3: 92,
@@ -154,13 +158,22 @@
   };
 
   const REF_GROUPS = [
-    { key: 1, label: 'Step 1 · Base Tiles & Terrain', match: (e) => e.stepGroup === 1 },
+    { key: 1, label: 'Step 1 · Terrain & Opening Monsters', match: (e) => e.stepGroup === 1 },
     { key: 2, label: 'Step 2 · Local & Count Rules', match: (e) => e.stepGroup === 2 },
     { key: 3, label: 'Step 3 · Rays & Directional', match: (e) => e.stepGroup === 3 },
     { key: 4, label: 'Step 4 · Area, Spread & Corridor Powers', match: (e) => e.stepGroup === 4 },
-    { key: 5, label: 'Step 5 · Heroes & Healing', match: (e) => e.stepGroup === 5 },
-    { key: 6, label: 'Step 6 · Final Copy', match: (e) => e.stepGroup === 6 }
+    { key: 5, label: 'Step 5 · Unicorn & Heroes', match: (e) => e.stepGroup === 5 },
+    { key: 6, label: 'Step 6 · Final Transformation', match: (e) => e.stepGroup === 6 }
   ];
+
+  const SAFETY_BADGE_MAP = {
+    STARTS_SAFE: { label: 'Starts Safe', cls: 'is-safe', trace: 'Starts SAFE' },
+    STARTS_DEADLY: { label: 'Starts Deadly', cls: 'is-unsafe', trace: 'Starts DEADLY' },
+    ALWAYS_SAFE: { label: 'Always Safe', cls: 'is-always-safe', trace: 'Always SAFE' },
+    ALWAYS_DEADLY: { label: 'Always Deadly', cls: 'is-always-deadly', trace: 'Always DEADLY' },
+    IMPASSABLE: { label: 'Impassable', cls: 'is-impassable', trace: 'Impassable' },
+    COPIES: { label: 'Copies', cls: 'is-copies', trace: 'Copies neighbor' }
+  };
 
   const HOVER_SCROLL_DELAY_MS = 1000;
 
@@ -346,12 +359,12 @@
     if (t === 'ENTRANCE') return SVG_ENTRANCE;
     if (t === 'EXIT') return SVG_EXIT;
     if (t === 'WALL') return SVG_WALL;
-    if (t === 'PIRATE_SHIP') return SVG_PIRATE_SHIP;
     if (t === 'SLIME') return SVG_SLIME;
     if (t === 'BARD') return SVG_BARD;
     if (t === 'ROGUE') return SVG_ROGUE;
     if (t === 'SPORES') return SVG_SPORES;
     if (t === 'MEDUSA') return buildMedusaSvg(tile.currentDir || 'E');
+    if (t === 'UNICORN') return buildUnicornSvg(tile.currentDir || 'E');
     const def = DECK.legend[t];
     const icon = def ? def.icon : '?';
     return `<span class="tile-icon">${icon}</span>`;
@@ -361,20 +374,23 @@
     if (!state.revealEffects) return '';
     const badges = [];
     if (tile.currentType === 'MIMIC' && tile.mimicSource) {
-      const arrow = tile.col === 0 ? '→' : '←';
-      const symbol = tile.safe ? '✓' : '✕';
-      const srcName = tile.mimicCopiedType && DECK.legend[tile.mimicCopiedType]
-        ? DECK.legend[tile.mimicCopiedType].name
-        : tile.mimicCopiedType || 'tile';
-      badges.push(`<span class="micro-badge b-mimic" title="Mimic copied ${tile.safe ? 'SAFE' : 'DEADLY'} from ${srcName}">${arrow}${symbol}</span>`);
+      const arrow = tile.mimicSource.c > tile.col ? '→' : '←';
+      const srcDef = tile.mimicCopiedType ? DECK.legend[tile.mimicCopiedType] : null;
+      const srcIcon = srcDef ? srcDef.icon : (tile.safe ? '✓' : '✕');
+      const srcName = srcDef ? srcDef.name : tile.mimicCopiedType || 'tile';
+      badges.push(`<span class="micro-badge b-mimic" title="Mimic became ${srcName} (${tile.safe ? 'SAFE' : 'DEADLY'})">${arrow}${srcIcon}</span>`);
     }
-    if (tile.lit && (tile.effectiveType === 'SHADOW' || tile.effectiveType === 'VAMPIRE')) {
+    if (
+      tile.lit &&
+      (tile.effectiveType === 'SHADOW' ||
+        (tile.effectiveType === 'VAMPIRE' && tile.effectsLog.some((m) => m.includes('lit by'))))
+    ) {
       badges.push('<span class="micro-badge b-lit" title="Lit by Torch ray">☀</span>');
     }
-    if (tile.sporeInfected && !tile.pacified && !tile.paladinBlessed && !tile.bardCharmed && !tile.druidPurified) {
+    if (tile.sporeInfected && !tile.unicornHealed && !tile.pacified && !tile.paladinBlessed && !tile.bardCharmed && !tile.druidPurified) {
       badges.push('<span class="micro-badge b-spores" title="Infected by Spores">🍄</span>');
     }
-    if (tile.rogueStrike && !tile.pacified && !tile.paladinBlessed && !tile.bardCharmed && !tile.druidPurified && !tile.cyclopsCleared) {
+    if (tile.rogueStrike && !tile.unicornHealed && !tile.pacified && !tile.paladinBlessed && !tile.bardCharmed && !tile.druidPurified) {
       badges.push('<span class="micro-badge b-rogue" title="Ambushed by Rogue">🗡</span>');
     }
     if (tile.medusaReflected) {
@@ -383,20 +399,20 @@
     if (tile.ghostBanished) {
       badges.push('<span class="micro-badge b-ghost" title="Ghost banished by Mirror">🪞</span>');
     }
-    if (tile.pirateFire) {
-      badges.push('<span class="micro-badge b-pirate" title="Pirate Ship crossfire">💥</span>');
-    }
-    if (tile.dragonScorch && !tile.pacified && !tile.paladinBlessed && !tile.bardCharmed && !tile.druidPurified && !tile.cyclopsCleared) {
+    if (tile.dragonScorch && !tile.unicornHealed && !tile.pacified && !tile.paladinBlessed && !tile.bardCharmed && !tile.druidPurified) {
       badges.push('<span class="micro-badge b-dragon" title="Dragon 3×3 scorch">🐉</span>');
     }
-    if (tile.cyclopsCleared) {
-      badges.push('<span class="micro-badge b-cyclops" title="Cleared by Cyclops beam">👁</span>');
+    if (tile.cyclopsBeam && !tile.unicornHealed && !tile.pacified && !tile.paladinBlessed && !tile.bardCharmed && !tile.druidPurified) {
+      badges.push('<span class="micro-badge b-cyclops" title="Deadly Cyclops beam">👁</span>');
     }
-    if (tile.medusaHit) {
-      badges.push('<span class="micro-badge b-medusa" title="Hit by Medusa gaze">🐍</span>');
+    if (tile.medusaPetrified) {
+      badges.push('<span class="micro-badge b-medusa" title="Petrified SAFE by Medusa">🐍</span>');
     }
     if (tile.mindBlast) {
       badges.push('<span class="micro-badge b-mind" title="Mind Flayer T-blast">🦑</span>');
+    }
+    if (tile.unicornHealed) {
+      badges.push('<span class="micro-badge b-unicorn" title="Healed by Unicorn">🦄</span>');
     }
     if (tile.knightSlain) {
       badges.push('<span class="micro-badge b-knight" title="Slain by Knight">⚔</span>');
@@ -693,21 +709,24 @@
       });
     }
 
-    // 5. Cyclops slay corridors (cyan) & Pirate Ship crossfire corridors (coral-red)
+    // 5. Deadly Cyclops corridors (coral-red)
     for (const corr of state.board.cyclopsCorridors || []) {
-      drawLine(corr.from, corr.to, {
-        stroke: '#38bdf8',
-        'stroke-width': '4',
-        opacity: '0.78',
-        style: 'filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.7));'
-      });
-    }
-    for (const corr of state.board.pirateCorridors || []) {
       drawLine(corr.from, corr.to, {
         stroke: '#fb7185',
         'stroke-width': '4.2',
         opacity: '0.84',
         style: 'filter: drop-shadow(0 0 6px rgba(251, 113, 133, 0.8));'
+      });
+    }
+
+    // 5b. Unicorn healing beams (luminous pink)
+    for (const ray of state.board.unicornRays || []) {
+      drawLine(ray.from, ray.to, {
+        stroke: '#f472b6',
+        'stroke-width': '2.8',
+        'stroke-dasharray': '5 3',
+        opacity: '0.82',
+        style: 'filter: drop-shadow(0 0 5px rgba(244, 114, 182, 0.7));'
       });
     }
 
@@ -772,7 +791,7 @@
     const t = tile.currentType;
     const def = DECK.legend[t];
     const dirSuffix =
-      t === 'MEDUSA' && tile.currentDir
+      (t === 'MEDUSA' || t === 'UNICORN') && tile.currentDir
         ? ` (${{ N: '↑', E: '→', S: '↓', W: '←' }[tile.currentDir]})`
         : '';
     const name =
@@ -782,25 +801,19 @@
     const flags = [];
     if (t === 'MIMIC' && tile.mimicSource) {
       const srcDef = tile.mimicCopiedType ? DECK.legend[tile.mimicCopiedType] : null;
-      const srcName = tile.mimicCopiedType === 'ENTRANCE'
-        ? 'Entrance'
-        : tile.mimicCopiedType === 'EXIT'
-          ? 'Exit'
-          : srcDef
-            ? srcDef.name
-            : tile.mimicCopiedType || 'tile';
-      flags.push(`copied ${tile.safe ? 'SAFE' : 'DEADLY'} from ${srcName}`);
+      const srcName = srcDef ? srcDef.name : tile.mimicCopiedType || 'tile';
+      flags.push(`became ${srcName}`);
     }
     if (tile.lit) flags.push('Torch-lit');
     if (tile.sporeInfected) flags.push('Spore-infected');
     if (tile.rogueStrike) flags.push('Rogue ambush');
     if (tile.dragonScorch) flags.push('Dragon 3×3 scorch');
-    if (tile.pirateFire) flags.push('Pirate Ship crossfire');
-    if (tile.cyclopsCleared) flags.push('Cyclops-cleared');
-    if (tile.medusaHit) flags.push('Medusa gaze');
+    if (tile.cyclopsBeam) flags.push('Cyclops beam');
+    if (tile.medusaPetrified) flags.push('Petrified by Medusa');
     if (tile.medusaReflected) flags.push('Reflected');
     if (tile.ghostBanished) flags.push('Ghost banished');
     if (tile.mindBlast) flags.push('Mind Flayer T-blast');
+    if (tile.unicornHealed) flags.push('Unicorn-healed');
     if (tile.knightSlain) flags.push('Knight-slain');
     if (tile.paladinBlessed) flags.push('Paladin-blessed');
     if (tile.bardCharmed) flags.push('Bard-charmed');
@@ -809,7 +822,15 @@
 
     const safeText = tile.safe ? 'SAFE' : 'DEADLY';
     const safeClass = tile.safe ? 'is-safe' : 'is-unsafe';
-    const trace = tile.effectsLog.length ? tile.effectsLog.join(' · ') : 'Base state unchanged';
+    const startBadge = def && SAFETY_BADGE_MAP[def.safetyType] ? SAFETY_BADGE_MAP[def.safetyType].trace : null;
+    const logParts = [];
+    if (startBadge && !tile.isEntrance && !tile.isExit) {
+      logParts.push(startBadge);
+    }
+    if (tile.effectsLog.length) {
+      logParts.push(...tile.effectsLog);
+    }
+    const trace = logParts.length ? logParts.join(' → ') : 'Base state unchanged';
 
     els.inspectorBar.innerHTML = `
       <span class="inspector-head">${icon} ${name}</span>
@@ -1001,21 +1022,25 @@
         const iconHtml =
           entry.id === 'WALL'
             ? SVG_WALL
-            : entry.id === 'PIRATE_SHIP'
-              ? SVG_PIRATE_SHIP
-              : entry.id === 'SLIME'
-                ? SVG_SLIME
-                : entry.id === 'BARD'
-                  ? SVG_BARD
-                  : entry.id === 'ROGUE'
-                    ? SVG_ROGUE
-                    : entry.id === 'SPORES'
-                      ? SVG_SPORES
-                      : entry.id === 'MEDUSA'
-                        ? buildMedusaSvg('E')
+            : entry.id === 'SLIME'
+              ? SVG_SLIME
+              : entry.id === 'BARD'
+                ? SVG_BARD
+                : entry.id === 'ROGUE'
+                  ? SVG_ROGUE
+                  : entry.id === 'SPORES'
+                    ? SVG_SPORES
+                    : entry.id === 'MEDUSA'
+                      ? buildMedusaSvg('E')
+                      : entry.id === 'UNICORN'
+                        ? buildUnicornSvg('E')
                         : `<span>${entry.icon}</span>`;
-        const safeClass = entry.defaultSafe ? 'is-safe' : 'is-unsafe';
-        const safeLabel = entry.defaultSafe ? 'Safe' : 'Deadly';
+        const badgeMeta = SAFETY_BADGE_MAP[entry.safetyType] || {
+          label: entry.defaultSafe ? 'Starts Safe' : 'Starts Deadly',
+          cls: entry.defaultSafe ? 'is-safe' : 'is-unsafe'
+        };
+        const safeClass = badgeMeta.cls;
+        const safeLabel = badgeMeta.label;
 
         item.innerHTML = `
           <div class="ref-item-icon">${iconHtml}</div>

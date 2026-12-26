@@ -14,7 +14,7 @@
         <span class="brand-glyph" aria-hidden="true">❖</span>
         <div class="brand-text">
           <h1>Dead End Deck</h1>
-          <span class="brand-sub">30-tile · 100-card D&amp;D dungeon</span>
+          <span class="brand-sub">30-tile · 200-face (100 double-sided) D&amp;D dungeon</span>
         </div>
       </div>
 
@@ -48,7 +48,7 @@
           <span class="toggle-label">Guarantee Solvable</span>
         </label>
 
-        <label class="toggle-chip toggle-reveal" title="Overlay rays, Rogue ambushes, Spore spreads, Mirror/Knight/Bard/Druid/Paladin auras, Pirate/Cyclops corridors, Dragon 3×3 scorches, T-blasts, status badges, and shortest path">
+        <label class="toggle-chip toggle-reveal" title="Overlay rays, Rogue ambushes, Spore spreads, Unicorn/Mirror/Knight/Bard/Druid/Paladin auras, Cyclops corridors, Dragon 3×3 scorches, T-blasts, status badges, and shortest path">
           <input type="checkbox" id="chk-reveal" />
           <span class="toggle-track"><span class="toggle-thumb"></span></span>
           <span class="toggle-label">Reveal Effects</span>
@@ -62,11 +62,11 @@
         <!-- Status HUD above board -->
         <div class="status-bar">
           <div class="status-left">
-            <div class="deck-pile" id="deck-pile" title="100-card Dungeon Deck">
+            <div class="deck-pile" id="deck-pile" title="200 faces · 100 double-sided Dungeon Cards">
               <div class="deck-card deck-c1"></div>
               <div class="deck-card deck-c2"></div>
               <div class="deck-card deck-c3"></div>
-              <span class="deck-count" id="deck-count">100</span>
+              <span class="deck-count" id="deck-count">200</span>
             </div>
 
             <div class="status-badges">
@@ -122,9 +122,17 @@
         <div class="ref-header">
           <div>
             <h2>Resolve Order</h2>
-            <p class="ref-sub">Resolve top-to-bottom · One rule at a time</p>
+            <p class="ref-sub">Start with each badge · Apply triggers top to bottom</p>
           </div>
           <span class="ref-count" id="ref-total">30</span>
+        </div>
+
+        <div class="ref-guide" aria-label="How to determine safe or deadly tiles">
+          <ul class="ref-guide-list">
+            <li><b>Resolve top to bottom:</b> Resolve <b>#1</b> → <b>#30</b> in order.</li>
+            <li><b>Always Safe:</b> Starts SAFE and can <b>never</b> become DEADLY.</li>
+            <li><b>Always Deadly:</b> Starts DEADLY and can <b>never</b> become SAFE.</li>
+          </ul>
         </div>
 
         <div class="ref-search-row">
